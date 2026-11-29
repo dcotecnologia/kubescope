@@ -129,7 +129,14 @@ def _ready_window(monkeypatch):
     window = window_module.WorkloadWindow()
     _wait_until(
         lambda: not window._action_workers,  # the kubeconfig read
-        describe=lambda: f"still running: {window._action_workers!r}",
+        seconds=60.0,  # the CI is slow and, there, a thread can wait for a while
+        describe=lambda: (
+            "still running: "
+            + ", ".join(
+                getattr(worker.operation, "__name__", repr(worker.operation))
+                for worker in window._action_workers
+            )
+        ),
     )
     window.context_combo.blockSignals(True)
     window.context_combo.addItem("prod")
