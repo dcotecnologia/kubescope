@@ -59,7 +59,7 @@ log_cli_level = "WARNING"
 minversion = "9.0"
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "--import-mode=importlib --cov=src/kubescope --log-level=WARN --strict-markers --tb=short --cov-report=term-missing --cov-report=xml --cov-fail-under=100 --cov-config=pyproject.toml"
+addopts = "-n 3 --import-mode=importlib --cov=src/kubescope --log-level=WARN --strict-markers --tb=short --cov-report=term-missing --cov-report=xml --cov-fail-under=100 --cov-config=pyproject.toml"
 markers = [
     "slow: mark test as slow to run",
     "integration: integration test",
