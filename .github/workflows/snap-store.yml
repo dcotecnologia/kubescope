@@ -3,7 +3,8 @@ name: Snap Store
 # Sends the snap that the Release workflow built for a tag to the Snap Store, in the
 # candidate channel: a person promotes it to stable after trying it. It runs by itself
 # when a Release of a v* tag succeeds. Run it by hand to send the snap of any Release
-# run again, or to a channel other than candidate.
+# run again, or to another channel. A snap that is already in the store is not sent
+# again: its revision is released to the channel.
 on:
   workflow_run:
     workflows: [Release]
@@ -61,10 +62,33 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: snapcore/action-publish@v1
+      - name: Install snapcraft
+        if: steps.store.outputs.present == 'true'
+        run: sudo snap install snapcraft --classic
+
+      # The store refuses a file it already has (a second run for the same Release): then
+      # the revision that is there is released to the channel instead.
+      - name: Send the snap to the store
         if: steps.store.outputs.present == 'true'
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-        with:
-          snap: ${{ steps.store.outputs.file }}
-          release: ${{ inputs.channel || 'candidate' }}
+          SNAP_FILE: ${{ steps.store.outputs.file }}
+          CHANNEL: ${{ inputs.channel || 'candidate' }}
+        shell: bash # with pipefail, so a failed upload is not hidden by tee
+        run: |
+          if snapcraft upload "$SNAP_FILE" --release="$CHANNEL" 2>&1 | tee upload.log; then
+            exit 0
+          fi
+          if ! grep -q "binary_sha3_384" upload.log; then
+            exit 1
+          fi
+          echo "::notice::The store already has this snap; releasing its revision to $CHANNEL"
+          version=$(basename "$SNAP_FILE" | cut -d_ -f2)
+          revision=$(snapcraft list-revisions dco-kubescope \
+            | awk -v v="$version" 'NR > 1 && $3 ~ /amd64/ && $4 == v { print $1 }' \
+            | sort -n | tail -n 1)
+          if [ -z "$revision" ]; then
+            echo "::error::Could not find the revision of version $version in the store"
+            exit 1
+          fi
+          snapcraft release dco-kubescope "$revision" "$CHANNEL"
