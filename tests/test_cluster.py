@@ -2851,6 +2851,25 @@ def test_a_release_whose_templates_cannot_be_read_says_so(monkeypatch) -> None:
     assert details["templates"] == "Could not be read: the manifest is not YAML"
 
 
+def test_the_templates_skip_what_is_not_an_object_of_the_manifest() -> None:
+    manifest = "---\n---\nkind: Service\n---\njust a text\n"  # empty, an object, a text
+
+    assert cluster._helm_templates(manifest) == [{"kind": "Service"}]
+
+
+def test_a_release_that_is_not_an_object_cannot_be_read(monkeypatch) -> None:
+    import base64
+
+    raw = base64.b64encode(base64.b64encode(b"[1, 2]")).decode()
+    monkeypatch.setattr(
+        cluster, "_get_json", lambda *a, **k: {"data": {"release": raw}}
+    )
+
+    with pytest.raises(ValueError, match="an object"):
+        cluster._helm_release_document("ctx", "ops", "web", 1)
+    assert cluster._helm_chart_of("ctx", "ops", "web", 1) is None
+
+
 def test_the_description_of_a_chart_is_kept_when_the_release_is_read(
     monkeypatch,
 ) -> None:
