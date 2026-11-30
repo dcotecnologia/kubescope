@@ -2707,7 +2707,58 @@ def test_add_ons_report_an_error_only_when_nothing_can_be_listed(monkeypatch) ->
     assert [a.name for a in addons] == ["a"]
 
 
-def test_a_helm_release_shows_its_revisions_without_any_secret_data(
+def test_a_helm_release_an_operator_installs_is_known_as_such(monkeypatch) -> None:
+    def workload(release, owners=()):
+        return {
+            "metadata": {
+                "namespace": "ops",
+                "annotations": {
+                    "meta.helm.sh/release-name": release,
+                    "meta.helm.sh/release-namespace": "ops",
+                },
+                "ownerReferences": list(owners),
+            }
+        }
+
+    def fake_get_json(path, context, query=None, accept="application/json"):
+        if path.endswith("/daemonsets"):
+            return {
+                "items": [
+                    workload(
+                        "logs", [{"kind": "Alloy", "name": "logs", "controller": True}]
+                    ),
+                    workload(
+                        "web", [{"kind": "Thing", "name": "web", "controller": False}]
+                    ),
+                    workload(
+                        "stack",
+                        [{"kind": "Prometheus", "name": "other", "controller": True}],
+                    ),
+                    workload("plain"),
+                ]
+            }
+        if path.endswith("/secrets"):
+            return {
+                "items": [
+                    _helm_secret(name, 1, "deployed", namespace="ops")
+                    for name in ("logs", "web", "stack", "plain")
+                ]
+            }
+        return {"items": []}
+
+    monkeypatch.setattr(cluster, "_get_json", fake_get_json)
+    cluster._helm_operated.add(("ctx", "ops", "web"))  # said so before: forgotten
+
+    cluster._helm_releases("ctx", None, datetime.now(UTC))
+
+    assert cluster.helm_operator_managed("ctx", "ops", "logs")
+    assert not cluster.helm_operator_managed("ctx", "ops", "web")
+    assert not cluster.helm_operator_managed("ctx", "ops", "stack")
+    assert not cluster.helm_operator_managed("ctx", "ops", "plain")
+    assert not cluster.helm_operator_managed("ctx", "ops", "none")
+
+
+def test_a_helm_release_shows_its_revisions_and_what_it_installed(
     monkeypatch,
 ) -> None:
     calls = []
@@ -2726,6 +2777,89 @@ def test_a_helm_release_shows_its_revisions_without_any_secret_data(
     _fake_cluster_api(monkeypatch, [])
     with pytest.raises(cluster.ClusterError, match="not found"):
         cluster.get_resource_details("ctx", "HelmRelease", "ops", "gone")
+
+
+def _helm_release_secret(manifest, description="A thing"):
+    import base64
+    import gzip
+
+    raw = gzip.compress(
+        json.dumps(
+            {
+                "chart": {
+                    "metadata": {
+                        "name": "web",
+                        "version": "1.0.0",
+                        "appVersion": "2",
+                        "description": description,
+                    }
+                },
+                "manifest": manifest,
+                "config": {"password": "hunter2"},
+            }
+        ).encode()
+    )
+    return {"data": {"release": base64.b64encode(base64.b64encode(raw)).decode()}}
+
+
+def test_the_details_of_a_release_show_its_templates_with_the_secrets_hidden(
+    monkeypatch,
+) -> None:
+    manifest = (
+        "# Source: web/templates/secret.yaml\n"
+        "apiVersion: v1\nkind: Secret\nmetadata:\n  name: keys\n"
+        "data:\n  token: aHVudGVyMg==\nstringData:\n  other: plain\n"
+        "---\n"
+        "apiVersion: v1\nkind: Service\nmetadata:\n  name: web\n"
+    )
+
+    def fake_get_json(path, context, query=None, accept="application/json"):
+        if path.endswith("/secrets/sh.helm.release.v1.web.v1"):
+            return _helm_release_secret(manifest)
+        return {"items": [_helm_secret("web", 1, "deployed")]}
+
+    monkeypatch.setattr(cluster, "_get_json", fake_get_json)
+
+    details = cluster.get_resource_details("ctx", "HelmRelease", "ops", "web")
+
+    secret, service = details["templates"]
+    assert secret["data"] == {"token": cluster.MASKED}
+    assert secret["stringData"] == {"other": cluster.MASKED}
+    assert service["kind"] == "Service" and service["metadata"] == {"name": "web"}
+    assert "hunter2" not in json.dumps(details) and "aHVudGVyMg" not in json.dumps(
+        details
+    )  # neither the values of the release nor the data of a Secret
+
+
+def test_a_release_whose_templates_cannot_be_read_says_so(monkeypatch) -> None:
+    def fake_get_json(path, context, query=None, accept="application/json"):
+        if "/secrets/sh.helm.release" in path:
+            raise cluster.ClusterError("forbidden")
+        return {"items": [_helm_secret("web", 1, "deployed")]}
+
+    monkeypatch.setattr(cluster, "_get_json", fake_get_json)
+    details = cluster.get_resource_details("ctx", "HelmRelease", "ops", "web")
+    assert details["templates"] == "Could not be read: forbidden"
+
+    def not_yaml(path, context, query=None, accept="application/json"):
+        if "/secrets/sh.helm.release" in path:
+            return _helm_release_secret("a: [unclosed")
+        return {"items": [_helm_secret("web", 1, "deployed")]}
+
+    monkeypatch.setattr(cluster, "_get_json", not_yaml)
+    details = cluster.get_resource_details("ctx", "HelmRelease", "ops", "web")
+    assert details["templates"] == "Could not be read: the manifest is not YAML"
+
+
+def test_the_description_of_a_chart_is_kept_when_the_release_is_read(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        cluster, "_get_json", lambda *a, **k: _helm_release_secret("", "Capture it")
+    )
+    assert cluster._helm_chart_of("ctx", "ops", "web", 1) is not None
+    assert cluster.helm_chart_description("ctx", "ops", "web") == "Capture it"
+    assert cluster.helm_chart_description("ctx", "ops", "none") == ""
 
 
 def test_get_cluster_info_reads_the_describe_cluster_answer(monkeypatch) -> None:

@@ -195,6 +195,11 @@ def test_the_environment_and_the_chart_of_a_release_are_the_ones_of_the_app(
     monkeypatch.setattr(cluster, "helm_chart_name", lambda *args: "-".join(args))
     assert ClusterBridge().environment("ctx") == {"A": "ctx"}
     assert ClusterBridge().helm_chart_name("c", "n", "r") == "c-n-r"
+    monkeypatch.setattr(cluster, "helm_chart_description", lambda *args: "-".join(args))
+    assert ClusterBridge().helm_chart_description("c", "n", "r") == "c-n-r"
+    monkeypatch.setattr(cluster, "helm_operator_managed", lambda *args: args[2] == "r")
+    assert ClusterBridge().helm_operator_managed("c", "n", "r")
+    assert not ClusterBridge().helm_operator_managed("c", "n", "x")
 
 
 def test_the_cloud_clusters_of_a_context_are_the_ones_of_the_app(monkeypatch) -> None:

@@ -143,6 +143,12 @@ class ClusterBridge:
     def helm_chart_repository(self, context: str, namespace: str, release: str) -> str:
         return cluster.helm_chart_repository(context, namespace, release)
 
+    def helm_chart_description(self, context: str, namespace: str, release: str) -> str:
+        return cluster.helm_chart_description(context, namespace, release)
+
+    def helm_operator_managed(self, context: str, namespace: str, release: str) -> bool:
+        return cluster.helm_operator_managed(context, namespace, release)
+
     def eks_target(self, context: str) -> list[str]:
         return cluster._eks_target(context)
 

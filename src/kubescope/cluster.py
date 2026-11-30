@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
+import yaml
 from kubescope.sdk.errors import ClusterError, first_line
 from kubescope.sdk.models import (
     BAD_STATUSES,
@@ -2222,6 +2223,20 @@ _CHART_LABEL = re.compile(r"^(.*?)-(v?\d[^\s]*)$")
 # `kube-prometheus-stack`), and the chart is what the catalogs know
 _helm_chart_names: dict[tuple[str, str, str], str] = {}
 _helm_repositories: dict[tuple[str, str, str], str] = {}
+_helm_descriptions: dict[tuple[str, str, str], str] = {}  # what a chart says it is
+# the releases an operator keeps in step with a custom resource of the same name: what
+# it installs is owned, as a controller, by that resource, which a release made with
+# `helm` is not, so an upgrade by hand is undone by it. A workload that a chart
+# installs and that is owned by another resource (the StatefulSet of a Prometheus)
+# does not make its release one.
+_helm_operated: set[tuple[str, str, str]] = set()
+
+
+def _owned_by_release_name(metadata: dict[str, Any], release: str) -> bool:
+    return any(
+        owner.get("controller") and owner.get("name") == release
+        for owner in metadata.get("ownerReferences") or []
+    )
 
 
 def _repository_address(label: object) -> str:
@@ -2240,6 +2255,19 @@ def helm_chart_repository(context: str, namespace: str, release: str) -> str:
     return _helm_repositories.get((context, namespace, release), "")
 
 
+def helm_chart_description(context: str, namespace: str, release: str) -> str:
+    """What the chart of a Helm release says it is (its description), or
+    nothing when the release was not read."""
+    return _helm_descriptions.get((context, namespace, release), "")
+
+
+def helm_operator_managed(context: str, namespace: str, release: str) -> bool:
+    """Whether an operator keeps this Helm release (what it installed is owned
+    by a custom resource), so that it is updated through what owns it and not
+    with `helm upgrade`."""
+    return (context, namespace, release) in _helm_operated
+
+
 def helm_chart_name(context: str, namespace: str, release: str) -> str:
     """The chart a Helm release installed, or the name of the release when it
     is not known."""
@@ -2247,7 +2275,9 @@ def helm_chart_name(context: str, namespace: str, release: str) -> str:
 
 
 def _helm_versions(
-    context: str, namespace: str | None
+    context: str,
+    namespace: str | None,
+    operated: set[tuple[str, str]] | None = None,
 ) -> dict[tuple[str, str], tuple[str, str, str]]:
     """The chart version, app version and chart name of each Helm release, from
     the labels of the workloads it installed.
@@ -2280,12 +2310,56 @@ def _helm_versions(
                 or "default",
                 release,
             )
+            if operated is not None and _owned_by_release_name(metadata, release):
+                operated.add(key)
             if (chart or app) and key not in versions:
                 versions[key] = (chart, app, chart_name)
     return versions
 
 
 HELM_READERS = 8  # Secrets of releases read at the same time
+
+
+def _helm_release_document(
+    context: str, namespace: str, release: str, revision: int
+) -> dict[str, Any]:
+    """The release a Helm Secret holds, decoded in memory: its chart, values
+    and manifest.
+
+    Whoever asks keeps only what it shows.
+    """
+    document = _get_json(
+        _resource_path(
+            "secrets", namespace, f"sh.helm.release.v1.{release}.v{revision}"
+        ),
+        context,
+    )
+    raw = base64.b64decode(base64.b64decode(document["data"]["release"]))
+    if raw[:2] == b"\x1f\x8b":  # Helm gzips it, unless it is tiny
+        raw = gzip.decompress(raw)
+    loaded = json.loads(raw)
+    if not isinstance(loaded, dict):
+        raise ValueError("a release is an object")
+    return loaded
+
+
+MASKED = "********"
+
+
+def _helm_templates(manifest: str) -> list[Any]:
+    """What a release installed, as the objects of its manifest, with the
+    values of every Secret hidden: the keys say what it holds, not what it
+    is."""
+    templates = []
+    for item in yaml.safe_load_all(manifest):
+        if not isinstance(item, dict):
+            continue
+        if item.get("kind") == "Secret":
+            for field in ("data", "stringData"):
+                if isinstance(item.get(field), dict):
+                    item[field] = {key: MASKED for key in item[field]}
+        templates.append(item)
+    return templates
 
 
 def _helm_chart_of(
@@ -2298,16 +2372,12 @@ def _helm_chart_of(
     and only these three texts are kept: nothing else is stored or shown.
     """
     try:
-        document = _get_json(
-            _resource_path(
-                "secrets", namespace, f"sh.helm.release.v1.{release}.v{revision}"
-            ),
-            context,
+        chart = _helm_release_document(context, namespace, release, revision)["chart"][
+            "metadata"
+        ]
+        _helm_descriptions[(context, namespace, release)] = str(
+            chart.get("description") or ""
         )
-        raw = base64.b64decode(base64.b64decode(document["data"]["release"]))
-        if raw[:2] == b"\x1f\x8b":  # Helm gzips it, unless it is tiny
-            raw = gzip.decompress(raw)
-        chart = json.loads(raw)["chart"]["metadata"]
         found = (
             str(chart.get("name") or ""),
             str(chart.get("version") or ""),
@@ -2322,9 +2392,10 @@ def _helm_releases(
     context: str, namespace: str | None, now: datetime
 ) -> list[ClusterResource]:
     """Each Helm release once, as its latest revision says."""
+    operated: set[tuple[str, str]] = set()
     revisions_list, versions = _together(
         partial(_helm_revisions, context, namespace),
-        partial(_helm_versions, context, namespace),
+        partial(_helm_versions, context, namespace, operated),
     )
     releases: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for revision in revisions_list:
@@ -2365,6 +2436,10 @@ def _helm_releases(
         if chart_name:
             _helm_chart_names[(context, release_namespace, name)] = chart_name
         _helm_repositories[(context, release_namespace, name)] = latest["repository"]
+        if (release_namespace, name) in operated:
+            _helm_operated.add((context, release_namespace, name))
+        else:
+            _helm_operated.discard((context, release_namespace, name))
         rows.append(
             ClusterResource(
                 namespace=release_namespace,
@@ -2394,7 +2469,7 @@ def _helm_release_details(context: str, namespace: str, name: str) -> dict[str, 
     if not revisions:
         raise ClusterError(f"Helm release {name} was not found in {namespace}")
     latest = revisions[-1]
-    return {
+    details: dict[str, Any] = {
         "name": name,
         "namespace": namespace,
         "status": latest["status"],
@@ -2404,6 +2479,14 @@ def _helm_release_details(context: str, namespace: str, name: str) -> dict[str, 
             for r in revisions
         ],
     }
+    try:  # what it installed: only the manifest of the release is kept, not its values
+        release = _helm_release_document(context, namespace, name, latest["revision"])
+        details["templates"] = _helm_templates(str(release.get("manifest") or ""))
+    except (ClusterError, KeyError, TypeError, ValueError, OSError, EOFError) as error:
+        details["templates"] = f"Could not be read: {error}"
+    except yaml.YAMLError:
+        details["templates"] = "Could not be read: the manifest is not YAML"
+    return details
 
 
 def _eks_addons(context: str, now: datetime) -> list[ClusterResource]:
