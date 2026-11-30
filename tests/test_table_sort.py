@@ -70,8 +70,7 @@ def test_a_click_sorts_a_second_one_reverses_it_and_another_column_starts_over()
 
 def test_a_table_that_is_filled_again_is_put_in_the_order_chosen() -> None:
     one = table(("b", "1"), ("a", "2"))
-    sorter = HeaderSorter(one)
-    sorter.clicked(0)
+    sorter = HeaderSorter(one)  # by the first column from the start
 
     for row, (first, second) in enumerate((("z", "1"), ("y", "2"))):
         one.setItem(row, 0, QTableWidgetItem(first))
@@ -81,11 +80,29 @@ def test_a_table_that_is_filled_again_is_put_in_the_order_chosen() -> None:
     assert column(one, 0) == ["y", "z"]
 
 
+def test_a_table_starts_ordered_by_its_first_column_and_a_click_on_it_reverses() -> (
+    None
+):
+    one = table(("b", "1"), ("a", "2"), ("c", "3"))
+    sorter = HeaderSorter(one)
+    header = one.horizontalHeader()
+
+    assert sorter.state == (0, Qt.SortOrder.AscendingOrder)
+    assert header.isSortIndicatorShown()  # type: ignore[union-attr]
+    assert header.sortIndicatorSection() == 0  # type: ignore[union-attr]
+    sorter.reapply()
+    assert column(one, 0) == ["a", "b", "c"]
+
+    sorter.clicked(0)
+    assert column(one, 0) == ["c", "b", "a"]
+
+
 def test_an_owner_that_keeps_the_list_is_told_the_column_and_the_order() -> None:
     one = table(("b", "1"))
     told: list[tuple[int, Qt.SortOrder]] = []
     sorter = HeaderSorter(one, lambda col, order: told.append((col, order)))
 
+    assert sorter.state == (0, Qt.SortOrder.AscendingOrder)  # the owner reads it
     sorter.clicked(1)
     sorter.clicked(1)
     sorter.reapply()  # nothing to move: the owner draws the table

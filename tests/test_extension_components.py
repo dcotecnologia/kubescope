@@ -44,12 +44,16 @@ def test_the_header_sorter_sorts_the_rows_by_a_click() -> None:
     table.setRowCount(2)
     for row, text in enumerate(["b", "a"]):
         table.setItem(row, 0, QTableWidgetItem(text))
-    components.header_sorter(table).clicked(0)
+    sorter = components.header_sorter(table)
+    sorter.reapply()  # the first column, ascending, from the start
     first = table.item(0, 0)
     assert first is not None and first.text() == "a"
+    sorter.clicked(0)  # the column that is ordered: reversed
+    first = table.item(0, 0)
+    assert first is not None and first.text() == "b"
     asked: list[tuple[int, bool]] = []
     components.header_sorter(table, lambda c, o: asked.append((c, o))).clicked(0)
-    assert asked == [(0, False)]  # ascending first, as `descending`
+    assert asked == [(0, True)]  # `descending`: the first column was the order
 
 
 def test_the_badges_carry_their_colors() -> None:

@@ -52,7 +52,10 @@ class PickRowDialog(QDialog):
         self._rows = rows
         self._shown: list[int] = []
         self._days = [one.date() for one in moments] if moments else []
-        self._order: tuple[int, bool] | None = None  # the column and if descending
+        self._order: tuple[int, bool] | None = (
+            0,
+            False,
+        )  # column and if descending: the first
         self.picked = -1  # the index in `rows` of the one chosen
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)

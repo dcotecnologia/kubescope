@@ -5420,7 +5420,7 @@ class WorkloadWindow(QMainWindow):
                         stamp_age(item, value)
                     table.setItem(row, column_, item)
 
-        fill_pods()
+        fill_pods(0)  # the first column, as every table starts
         HeaderSorter(table, fill_pods)
 
         def selected_pod() -> PodInfo | None:

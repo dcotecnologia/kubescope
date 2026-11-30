@@ -210,7 +210,7 @@ def test_a_folder_is_installed_by_its_manifest_after_the_person_agrees(
 
     setup.panel.install_from_folder()
 
-    assert setup.summary() == [("Tool", "Installed"), ("Gabi", "Bundled")]  # by id
+    assert setup.summary() == [("Gabi", "Bundled"), ("Tool", "Installed")]  # by name
     assert f"folder {folder}" in setup.card("Tool").texts
     assert set(setup.card("Tool").buttons) == {"Reinstall", "Uninstall"}
     assert (
@@ -1366,13 +1366,13 @@ def test_a_click_on_a_header_sorts_the_extensions_and_the_row_keeps_its_actions(
     setup.decide(True)
     setup.pick_manifest(make_folder(tmp_path / "tool"))
     setup.panel.install_from_folder()
-    assert [card.title for card in setup.cards()] == ["Tool", "Gabi"]
+    assert [card.title for card in setup.cards()] == ["Gabi", "Tool"]  # by name
 
-    setup.panel.sorter.clicked(0)  # the name
-    assert [card.title for card in setup.cards()] == ["Gabi", "Tool"]
+    setup.panel.sorter.clicked(0)  # the name, that is the order: reversed
+    assert [card.title for card in setup.cards()] == ["Tool", "Gabi"]
 
     setup.panel.sorter.clicked(0)
-    assert [card.title for card in setup.cards()] == ["Tool", "Gabi"]
+    assert [card.title for card in setup.cards()] == ["Gabi", "Tool"]
 
     assert setup.card("Gabi").title == "Gabi"  # the row selected is its own extension
 
@@ -1390,11 +1390,11 @@ def test_the_table_of_the_updates_sorts_when_a_header_is_clicked() -> None:
     def names() -> list[str]:
         return [present(dialog.table.item(row, 0)).text() for row in range(2)]
 
-    assert names() == ["Bravo", "Alpha"]
+    assert names() == ["Alpha", "Bravo"]  # by name, from the start
 
     dialog.table.horizontalHeader().sectionClicked.emit(0)
 
-    assert names() == ["Alpha", "Bravo"]
+    assert names() == ["Bravo", "Alpha"]
 
 
 def test_the_repository_of_an_extension_is_where_it_came_from_or_is_offered() -> None:

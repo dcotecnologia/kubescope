@@ -65,7 +65,7 @@ class ExtensionUpdatesDialog(QDialog):
                 (update.name, f"v{update.current}", f"v{update.version}")
             ):
                 self.table.setItem(row, column, QTableWidgetItem(text))
-        HeaderSorter(self.table)  # a click on a header sorts
+        HeaderSorter(self.table).reapply()  # by the first column; a click sorts
         layout.addWidget(self.table, 1)
         buttons = QHBoxLayout()
         buttons.addStretch(1)

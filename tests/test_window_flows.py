@@ -1444,7 +1444,8 @@ def test_the_overview_shows_counts_bars_and_events(monkeypatch) -> None:
     assert page.noticeLabel.text() == ""
     table = window.workloads_table
     assert table.rowCount() == 2
-    assert [cell(table, 0, c).text() for c in range(8)] == [
+    # by the first column, the type: the Normal event first
+    assert [cell(table, 1, c).text() for c in range(8)] == [
         "Warning",
         "kubelet",
         "ns",
@@ -1454,7 +1455,7 @@ def test_the_overview_shows_counts_bars_and_events(monkeypatch) -> None:
         "2h",
         "5m",
     ]
-    assert cell(table, 0, 4).toolTip() == "Back-off"
+    assert cell(table, 1, 4).toolTip() == "Back-off"
     window.close()
 
 
@@ -3930,9 +3931,10 @@ def test_the_events_link_to_the_resource_they_are_about(monkeypatch) -> None:
     window._render_events(_workloads_overview())
     table = window.workloads_table
 
-    assert cell(table, 0, 3).data(LINK_ROLE) == ("Pod", "ns", "api-1")
-    assert cell(table, 1, 3).data(LINK_ROLE) == ("Deployment", "ns", "web")
-    assert cell(table, 0, 4).data(LINK_ROLE) is None
+    # by the first column, the type: the Normal event first
+    assert cell(table, 1, 3).data(LINK_ROLE) == ("Pod", "ns", "api-1")
+    assert cell(table, 0, 3).data(LINK_ROLE) == ("Deployment", "ns", "web")
+    assert cell(table, 1, 4).data(LINK_ROLE) is None
     window.close()
 
 
@@ -4487,7 +4489,7 @@ def test_the_nodes_the_events_and_the_pods_sort_when_a_header_is_clicked(
     )
     window._show_nodes(window._context(), ClusterOverview(nodes=nodes))
     table = window.nodes_table
-    assert [cell(table, row, 0).text() for row in range(3)] == ["n2", "n1", "n3"]
+    assert [cell(table, row, 0).text() for row in range(3)] == ["n1", "n2", "n3"]
 
     window.nodes_sorter.clicked(7)  # the age, by how long it is
     assert [cell(table, row, 0).text() for row in range(3)] == ["n2", "n3", "n1"]

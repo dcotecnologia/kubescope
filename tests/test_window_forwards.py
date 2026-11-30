@@ -113,16 +113,18 @@ def test_the_forwards_page_lists_their_status_and_stops_them(
 
     table = ui.forwardsTable
     assert [table.item(row, 4).text() for row in range(3)] == [
-        "Running", "Failed", "Stopped",
-    ]  # fmt: skip
-    assert table.item(0, 2).text() == "127.0.0.1:8080"
+        "Stopped",
+        "Failed",
+        "Running",
+    ]  # fmt: skip  (by name: Pod x, RDS db, Service api)
+    assert table.item(2, 2).text() == "127.0.0.1:8080"
     assert table.item(1, 1).text() == "SSM" and table.item(1, 5).text() == "busy"
     assert window.nav_forwards.text() == "Forwards (1)"
     assert ui.stopAllButton.isEnabled() and ui.clearButton.isEnabled()
 
     table.selectRow(1)  # a forward that is over has nothing to stop
     assert not ui.stopButton.isEnabled()
-    table.selectRow(0)
+    table.selectRow(2)
     assert ui.stopButton.isEnabled()
     ui.stopButton.click()
     assert stops == [1]
@@ -193,19 +195,19 @@ def test_a_click_on_a_header_sorts_the_forwards_and_the_buttons_follow_the_row(
     _list(window, first, second)
     table = window.forwards_ui.forwardsTable
     assert [table.item(row, 0).text() for row in range(2)] == [
-        "Service b",
         "Service a",
+        "Service b",
     ]
 
-    window.forwards_sorter.clicked(0)
+    window.forwards_sorter.clicked(0)  # the first column is the order: reversed
 
     assert [table.item(row, 0).text() for row in range(2)] == [
-        "Service a",
         "Service b",
+        "Service a",
     ]
     table.selectRow(0)  # the row on screen, not the one the runner keeps first
     window.forwards_ui.stopButton.click()
-    assert stops == [2]
+    assert stops == [1]
 
     window.forwards_sorter.clicked(2)  # the port, a number
     window.forwards_sorter.clicked(2)

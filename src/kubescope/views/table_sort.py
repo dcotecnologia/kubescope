@@ -7,6 +7,11 @@ of the table (`HeaderSorter(table)`), for a table whose rows carry all
 they need in their items; or it tells the owner which column and order
 (`HeaderSorter(table, apply)`), for a table whose rows stand for a list
 the owner keeps and draws again in that order.
+
+A table starts ordered by its first column, ascending (`state`, and the
+arrow of the header): the owner draws or moves the rows in that order
+(`reapply`, or the `state` it reads); the other columns are one click
+away.
 """
 
 from collections.abc import Callable
@@ -24,10 +29,12 @@ class HeaderSorter(QObject):
     ) -> None:
         super().__init__(table)
         self.table = table
-        self.state: tuple[int, Qt.SortOrder] | None = None
+        self.state: tuple[int, Qt.SortOrder] | None = (0, Qt.SortOrder.AscendingOrder)
         self._apply = apply
         header = table.horizontalHeader()
         header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
         header.sectionClicked.connect(self.clicked)
 
     def clicked(self, column: int) -> None:
