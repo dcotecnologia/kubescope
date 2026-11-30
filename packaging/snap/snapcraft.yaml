@@ -17,6 +17,10 @@ description: |
   kubeconfig names to sign in (aws, gcloud and gke-gcloud-auth-plugin, az and
   kubelogin, oci and others), so it works with every cloud, and it reads
   ~/.kube and ~/.aws as you do.
+
+  The snap brings no fonts: it uses the fonts of your system. Install DejaVu
+  (fonts-dejavu-core) and Noto CJK (fonts-noto-cjk) for Latin text and for
+  Chinese, Japanese and Korean text.
 license: MIT
 website: https://github.com/dcotecnologia/kubescope
 source-code: https://github.com/dcotecnologia/kubescope
