@@ -4,13 +4,18 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-11-30
+
 ### Added
 
 - Packages for Fedora (`.rpm`) and Arch Linux (`.pkg.tar.zst`), built by the Release workflow next to the `.deb` and the AppImage (`make rpm`, `make arch`), and the install script installs them with `dnf` and `pacman` by @danilogco
 - A **Distribution** guide: where KubeScope is published, and what is not by @danilogco
+- A Helm release that an operator installs and keeps (what it installed is owned by a custom resource of the same name, like the Alloy of the Kubernetes monitoring) is told by `Cluster.helm_operator_managed`, so a page can leave `helm upgrade` out, which the operator undoes by @danilogco
+- `Cluster.helm_chart_description` gives what the chart of a Helm release says it is, and the details of a release show its templates, the objects of its manifest, with the values of every Secret hidden by @danilogco
 
-### Removed
+### Changed
 
+- A table starts ordered by its first column, ascending, with the arrow on the header (the lists, the dialogs and the pages of the extensions); the other columns are one click away, and a click on the first column reverses it by @danilogco
 - The Flatpak is dropped, in favor of freedom from undemocratic platforms by @danilogco
 
 ## [2.11.0] - 2026-11-26
@@ -852,7 +857,8 @@ The first release.
 
 - Pod logs and resource details are still never written to disk by the app on its own. **Save** is the only exception, and it writes only to the file the user chooses. SECURITY.md says so by @danilogco
 
-[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.11.0...HEAD
+[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.12.0...HEAD
+[2.12.0]: https://github.com/dcotecnologia/kubescope/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/dcotecnologia/kubescope/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/dcotecnologia/kubescope/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/dcotecnologia/kubescope/compare/v2.8.0...v2.9.0
