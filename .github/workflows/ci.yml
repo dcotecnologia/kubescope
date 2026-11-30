@@ -3,7 +3,17 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "LICENSE"
+      - ".github/workflows/pages.yml"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "LICENSE"
+      - ".github/workflows/pages.yml"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -91,7 +101,9 @@ jobs:
         run: uv sync --extra dev --frozen
 
       - name: Run tests
-        run: uv run pytest -q
+        # the runner has 4 cores: "worksteal" hands the slow files to whoever is free;
+        # the slowest 25 tests are listed so the next cut is chosen from data
+        run: uv run pytest -q -n 4 --dist worksteal --durations=25
 
       - name: Keep the coverage report for the badge
         if: matrix.python-version == '3.15'
