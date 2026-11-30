@@ -468,6 +468,7 @@ make deb        # dist/kubescope_<version>_amd64.deb (Debian/Ubuntu)
 make rpm        # dist/kubescope-<version>-1.<arch>.rpm (Fedora; needs rpmbuild)
 make arch       # dist/kubescope-<version>-1-<arch>.pkg.tar.zst (Arch Linux; needs zstd)
 make appimage   # dist/KubeScope-<version>-x86_64.AppImage (any Linux with glibc)
+make snap       # dist/dco-kubescope_<version>_amd64.snap (needs snapcraft; Linux x86_64)
 ```
 
 Each of these packages the bundle in `dist/KubeScope`, so build one platform at a
@@ -478,6 +479,14 @@ The **Release** workflow
 `.deb` and AppImage on Ubuntu 22.04 (lower glibc requirement) and the Windows
 installer plus a portable zip on Windows. Run it from the Actions tab, or push a
 `v*` tag to also publish a GitHub release.
+
+The **Snap Store** workflow (`.github/workflows/snap-store.yml`) sends the snap of a
+successful Release of a tag to the `candidate` channel of the store; promote it to
+`stable` after trying it. It needs the name registered once (`snapcraft register
+dco-kubescope`) and the `SNAPCRAFT_STORE_CREDENTIALS` secret, made with `snapcraft export-login
+--snaps=dco-kubescope --channels=candidate --acls=package_push,package_release
+credentials.txt`; without the secret the run only warns. Run it by hand to send the
+snap of another Release run, or to another channel.
 
 ## Editing the UI
 
