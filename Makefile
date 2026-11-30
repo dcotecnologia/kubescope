@@ -2,7 +2,7 @@
 
 UV ?= uv
 
-.PHONY: help setup run changelog dev debug preview language screenshot store-screenshots designer ui i18n appimage deb rpm arch docker-build windows-remote lint format test test-serial qt-libs build clean
+.PHONY: help setup run changelog dev debug preview language screenshot store-screenshots designer ui i18n appimage deb rpm arch snap docker-build windows-remote lint format test test-serial qt-libs build clean
 
 help: ## List the available commands
 	@awk 'BEGIN { FS = ":.*##" } /^[a-zA-Z0-9_-]+:.*##/ { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -70,6 +70,9 @@ rpm: build ## Package the bundle as an .rpm in dist/ (Fedora; needs rpmbuild)
 
 arch: build ## Package the bundle for Arch Linux in dist/ (needs zstd)
 	$(UV) run python tools/build_arch.py
+
+snap: build ## Package the bundle as a Snap in dist/ (needs snapcraft; Linux x86_64)
+	$(UV) run python tools/build_snap.py
 
 docker-build: ## Build the .deb and the AppImage in a clean Ubuntu 22.04 container into dist/ (needs Docker)
 	UID=$$(id -u) GID=$$(id -g) docker compose run --rm --build linux-packages

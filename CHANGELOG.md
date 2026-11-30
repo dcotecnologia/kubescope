@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Removed
 
-- The Flatpak and the snap are dropped, in favor of freedom from undemocratic platforms by @danilogco
+- The Flatpak is dropped, in favor of freedom from undemocratic platforms by @danilogco
 
 ## [2.11.0] - 2026-11-26
 

@@ -2,6 +2,7 @@ name: Release
 
 # Builds the installable packages. Run it by hand ("Run workflow") to get the
 # files as artifacts, or push a tag like v0.1.0 to also publish a GitHub release.
+# The snap is not sent to the Snap Store from here: upload it by hand.
 on:
   workflow_dispatch:
     inputs:
@@ -18,7 +19,7 @@ permissions:
 
 jobs:
   linux:
-    name: Linux (.deb, .rpm, Arch and AppImage)
+    name: Linux (.deb, .rpm, Arch, AppImage and snap)
     if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux'
     # the oldest runner keeps the glibc requirement low, so more distros work
     runs-on: ubuntu-22.04
@@ -81,6 +82,21 @@ jobs:
             dist/*.pkg.tar.zst
             dist/*.AppImage
             dist/*.AppImage.zsync
+          if-no-files-found: error
+
+      # snapcraft packs the same bundle in a clean Ubuntu 24.04 (core24) container
+      - name: Lay out the snap
+        run: uv run python tools/build_snap.py --stage
+
+      - name: Build the snap
+        uses: snapcore/action-build@v1
+        with:
+          path: build/snap
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snap-package
+          path: build/snap/*.snap
           if-no-files-found: error
 
   windows:
