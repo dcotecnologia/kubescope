@@ -2229,6 +2229,8 @@ def test_details_open_as_colored_json(monkeypatch) -> None:
     window._show_json_dialog("Pod: api", {"kind": "Pod", "replicas": 2})
 
     editor = _detail_tab(window).editor
+    assert editor.toPlainText() == ""  # the overview opens first: nothing written yet
+    _detail_tab(window).show_page(1)
     assert '"kind": "Pod"' in editor.toPlainText()
     assert isinstance(_detail_tab(window).highlighter, json_view.JsonHighlighter)
     assert "#1e1e1e" in editor.styleSheet()

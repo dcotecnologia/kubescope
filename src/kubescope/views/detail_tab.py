@@ -57,10 +57,9 @@ class DetailTab(QWidget):
         super().__init__()
         self.document = document
         self.title = title
-        self.json_text = json.dumps(document, ensure_ascii=False, indent=2)
-        self.yaml_text = yaml.safe_dump(
-            document, allow_unicode=True, sort_keys=False, default_flow_style=False
-        )
+        self._json_text: str | None = None  # made when it is first shown: a large
+        self._yaml_text: str | None = None  # document (a Helm release) is slow to
+        # write out, and the page opens on the overview, which needs neither
         self.raw_format = "json"
         self.busy = False
         self.closed = False
@@ -70,7 +69,7 @@ class DetailTab(QWidget):
         self.editor.setFont(code_font())
         self.editor.setLineWrapMode(LineNumberEditor.LineWrapMode.NoWrap)
         self.highlighter = style_json_view(self.editor)
-        self.editor.setPlainText(self.json_text)
+        self._editor_format = ""  # what the editor holds: "", "json" or "yaml"
 
         self.cpu_chart = UsageChart(self.tr("CPU"), format_cpu)
         self.memory_chart = UsageChart(self.tr("Memory"), format_memory)
@@ -123,6 +122,34 @@ class DetailTab(QWidget):
         self.show_page(2 if self.raw_format == "yaml" else 1)
 
     @property
+    def json_text(self) -> str:
+        if self._json_text is None:
+            self._json_text = json.dumps(self.document, ensure_ascii=False, indent=2)
+        return self._json_text
+
+    @property
+    def yaml_text(self) -> str:
+        if self._yaml_text is None:
+            self._yaml_text = yaml.safe_dump(
+                self.document,
+                allow_unicode=True,
+                sort_keys=False,
+                default_flow_style=False,
+            )
+        return self._yaml_text
+
+    def _fill_editor(self, yaml_format: bool) -> None:
+        """Put the raw text in the editor, once for each format."""
+        wanted = "yaml" if yaml_format else "json"
+        if self._editor_format == wanted:
+            return
+        self._editor_format = wanted
+        self.editor.setPlainText(self.yaml_text if yaml_format else self.json_text)
+        self.highlighter.yaml = yaml_format
+        self.highlighter.rehighlight()
+        self.search.refresh()
+
+    @property
     def save_name(self) -> str:
         """The file name the shown text is saved under."""
         return safe_file_name(
@@ -133,12 +160,7 @@ class DetailTab(QWidget):
         """Show the overview (0), the raw JSON (1) or the raw YAML (2)."""
         if index:
             self.raw_format = "yaml" if index == 2 else "json"
-            text = self.yaml_text if index == 2 else self.json_text
-            if self.editor.toPlainText() != text:
-                self.editor.setPlainText(text)
-                self.highlighter.yaml = index == 2
-                self.highlighter.rehighlight()
-                self.search.refresh()
+            self._fill_editor(index == 2)
         self.stack.setCurrentIndex(1 if index else 0)
         self.overview_button.setChecked(index == 0)
         self.raw_button.setChecked(index == 1)
