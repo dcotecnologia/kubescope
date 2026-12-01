@@ -20,20 +20,20 @@ Packages
   frozenlist 1.8.0 - Apache-2.0
   idna 3.20 - BSD-3-Clause
   kubernetes 37.0.3 - Apache-2.0
-  kubescope-sdk 1.13.0 - MIT
+  kubescope-sdk 1.14.0 - MIT
   multidict 7.2.1 - Apache-2.0
   oauthlib 4.0.1 - BSD-3-Clause
   propcache 0.5.4 - Apache-2.0
   pydantic 2.14.4 - MIT
   pydantic-core 2.50.5 - MIT
-  pyside6 6.12.0 - LGPL-3.0-only (Qt for Python and Qt)
-  pyside6-addons 6.12.0 - LGPL-3.0-only (Qt for Python and Qt)
-  pyside6-essentials 6.12.0 - LGPL-3.0-only (Qt for Python and Qt)
+  pyside6 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
+  pyside6-addons 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
+  pyside6-essentials 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
   python-dateutil 4.0.0 - BSD-3-Clause
   pyyaml 6.0.4 - MIT License
   requests 2.34.2 - Apache Software License
   requests-oauthlib 2.0.0 - BSD License
-  shiboken6 6.12.0 - LGPL-3.0-only (Qt for Python and Qt)
+  shiboken6 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
   typing-extensions 4.16.0 - PSF-2.0
   typing-inspection 0.4.5 - MIT
   tzdata 2026.6 - Apache-2.0
@@ -45,22 +45,22 @@ Packages
 Qt and Qt for Python (PySide6, Shiboken6)
 ==============================================================================
 
-KubeScope is built with Qt for Python (PySide6 and Shiboken6) and Qt 6.12.0.
+KubeScope is built with Qt for Python (PySide6 and Shiboken6) and Qt 6.12.1.
 They are used under the GNU Lesser General Public License, version 3
 (LGPL-3.0-only). Copyright (C) The Qt Company Ltd. and other contributors.
 The libraries used are QtCore, QtGui, QtNetwork and QtWidgets, with the Qt
 plugins they load (platforms, styles, image formats and icon engines).
 
 The Qt libraries are the ones The Qt Company publishes in the PySide6
-6.12.0 wheels. KubeScope does not change the code of Qt.
+6.12.1 wheels. KubeScope does not change the code of Qt.
 
 The corresponding source code
 -----------------------------
 
-  Qt 6.12.0:
-    https://download.qt.io/official_releases/qt/6.12/6.12.0/single/
-    https://download.qt.io/archive/qt/6.12/6.12.0/single/
-  Qt for Python 6.12.0 (tag v6.12.0):
+  Qt 6.12.1:
+    https://download.qt.io/official_releases/qt/6.12/6.12.1/single/
+    https://download.qt.io/archive/qt/6.12/6.12.1/single/
+  Qt for Python 6.12.1 (tag v6.12.1):
     https://code.qt.io/cgit/pyside/pyside-setup.git/
 
 If you cannot get it from there, ask for it at
@@ -2584,7 +2584,7 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-kubescope-sdk 1.13.0
+kubescope-sdk 1.14.0
 ==============================================================================
 
 LICENSE:
