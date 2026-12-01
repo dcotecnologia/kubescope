@@ -2739,12 +2739,15 @@ def get_pod_logs(
     since_time: str | None = None,
     since_seconds: int = 0,
     limit_bytes: int = 0,
+    previous: bool = False,
 ) -> str:
-    """The last lines of a container's log; with `since_time` (the timestamp of
-    a line already seen) only the lines from then on, which the cluster answers
-    with a few lines instead of the whole tail; with `since_seconds` the whole
-    log from that long ago on; `limit_bytes` caps what is read, and with no
-    time it is the log from its start."""
+    """The last lines of a container's log (with `previous`, of the container
+    that ran before the last restart, which is where a crash is told); with
+    `since_time` (the timestamp of a line already seen) only the lines from
+    then on, which the cluster answers with a few lines instead of the whole
+    tail; with `since_seconds` the whole log from that long ago on;
+    `limit_bytes` caps what is read, and with no time it is the log from its
+    start."""
     path = f"{_resource_path('pods', namespace, pod_name)}/log"
     query = [("container", container)]
     if since_time:
@@ -2755,9 +2758,89 @@ def get_pod_logs(
         query.append(("tailLines", str(min(max(tail_lines, 1), 500))))
     if limit_bytes:
         query.append(("limitBytes", str(limit_bytes)))
+    if previous:
+        query.append(("previous", "true"))
     query.append(("timestamps", "true"))
     return _request(path, context, query, accept="application/json, */*").decode(
         errors="replace"
+    )
+
+
+RESTART_MARK = "──────── the container was restarted here ────────"
+
+
+def _log_or_nothing(read: Callable[[], str]) -> str:
+    """A log that may not exist: the container has not run yet (it is waiting
+    to start again) or it never restarted, so there is no log before it."""
+    try:
+        return read()
+    except ClusterError as error:
+        text = str(error).lower()
+        if "waiting to start" in text or "previous terminated container" in text:
+            return ""
+        raise
+
+
+def get_pod_logs_of(
+    context: str,
+    namespace: str,
+    pod_name: str,
+    container: str,
+    source: str = "current",
+    tail_lines: int = 500,
+    since_time: str | None = None,
+) -> str:
+    """The log of a container from `source`: the `current` run, the `previous`
+    one (before the last restart, where a crash is told) or `both`, the
+    previous and then the current, with a line between them.
+
+    The cluster keeps only those two.
+    """
+    if source == "previous":  # a run that ended: all of its log, not the tail
+        return get_pod_logs(
+            context,
+            namespace,
+            pod_name,
+            container,
+            limit_bytes=LOG_WINDOW_BYTES,
+            previous=True,
+        )
+    if source != "both":
+        return get_pod_logs(
+            context, namespace, pod_name, container, tail_lines, since_time
+        )
+    before = _log_or_nothing(
+        lambda: get_pod_logs(
+            context,
+            namespace,
+            pod_name,
+            container,
+            limit_bytes=LOG_WINDOW_BYTES,
+            previous=True,
+        )
+    )
+    now = _log_or_nothing(
+        lambda: get_pod_logs(
+            context, namespace, pod_name, container, limit_bytes=LOG_WINDOW_BYTES
+        )
+    )
+    parts = [part.rstrip("\n") for part in (before, now) if part.strip()]
+    return f"\n{RESTART_MARK}\n".join(parts) + ("\n" if parts else "")
+
+
+def get_pod_logs_to_open(
+    context: str, namespace: str, pod_name: str, container: str
+) -> tuple[str, str]:
+    """The log to open, and from which source: the current one, or the previous
+    when the container is waiting to start again (CrashLoopBackOff) and has no
+    log of its own yet, the one of the run that crashed being what says why."""
+    try:
+        return get_pod_logs(context, namespace, pod_name, container), "current"
+    except ClusterError as error:
+        if "waiting to start" not in str(error).lower():
+            raise
+    return get_pod_logs_of(context, namespace, pod_name, container, "previous"), (
+        "previous"
     )
 
 

@@ -99,9 +99,11 @@ def test_the_log_of_a_pod_passes_every_option(monkeypatch) -> None:
     )
 
     assert result == "log"
-    assert seen == [("dev", "ns", "pod", "app", 10, "2026-01-01T00:00:00Z", 60, 1000)]
+    assert seen == [
+        ("dev", "ns", "pod", "app", 10, "2026-01-01T00:00:00Z", 60, 1000, False)
+    ]
     ClusterBridge().get_pod_logs("dev", "ns", "pod", "app")
-    assert seen[1] == ("dev", "ns", "pod", "app", 500, None, 0, 0)
+    assert seen[1] == ("dev", "ns", "pod", "app", 500, None, 0, 0, False)
 
 
 CHANGES = [

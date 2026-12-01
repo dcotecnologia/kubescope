@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "รีเฟรชอัตโนมัติ",
+            "Both": "ทั้งสอง",
             "Break long lines to the width of the view, to read them without scrolling sideways": "ตัดบรรทัดยาวตามความกว้างของมุมมอง เพื่ออ่านได้โดยไม่ต้องเลื่อนไปด้านข้าง",
             "Could not refresh logs: {message}": "รีเฟรชบันทึกไม่ได้: {message}",
+            "Current": "ปัจจุบัน",
             "Fetch new log lines every few seconds and follow the end of the log": "ดึงบรรทัดบันทึกใหม่ทุกไม่กี่วินาทีและติดตามท้ายบันทึก",
             "No log lines returned.": "ไม่มีบรรทัดบันทึกส่งกลับมา",
+            "Previous": "ก่อนหน้า",
             "Refresh now": "รีเฟรชตอนนี้",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "คลัสเตอร์เก็บล็อกของคอนเทนเนอร์ที่กำลังทำงานและของคอนเทนเนอร์ก่อนการรีสตาร์ตครั้งล่าสุด",
             "Updated at {time}": "อัปเดตเมื่อ {time}",
             "Wrap lines": "ตัดบรรทัด"
         },

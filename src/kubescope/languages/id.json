@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "Segarkan otomatis",
+            "Both": "Keduanya",
             "Break long lines to the width of the view, to read them without scrolling sideways": "Pecah baris panjang sesuai lebar tampilan agar terbaca tanpa menggulir ke samping",
             "Could not refresh logs: {message}": "Tidak dapat menyegarkan log: {message}",
+            "Current": "Saat ini",
             "Fetch new log lines every few seconds and follow the end of the log": "Ambil baris log baru setiap beberapa detik dan ikuti akhir log",
             "No log lines returned.": "Tidak ada baris log yang dikembalikan.",
+            "Previous": "Sebelumnya",
             "Refresh now": "Segarkan sekarang",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "Klaster menyimpan log kontainer yang berjalan dan yang berjalan sebelum restart terakhir",
             "Updated at {time}": "Diperbarui pada {time}",
             "Wrap lines": "Bungkus baris"
         },

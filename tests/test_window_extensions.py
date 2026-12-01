@@ -1,3 +1,4 @@
+import shiboken6
 from PySide6.QtWidgets import QLabel, QPushButton
 
 from tests.test_window_flows import _ready_window
@@ -510,3 +511,13 @@ def test_the_person_is_told_once_which_extensions_do_not_run(monkeypatch) -> Non
 
     assert len(told) == 1
     assert "dco.tool: it works up to KubeScope 3.0.0" in told[0][2]
+
+
+def test_a_table_that_went_away_while_it_loaded_is_left_alone(monkeypatch) -> None:
+    window = _ready_window(monkeypatch)
+    table = window.table
+    window._table_loading(table, True)
+    shiboken6.delete(table)
+    window._table_loading(table, False)  # the page was built again: no error
+    assert table not in window._shimmers
+    window.close()

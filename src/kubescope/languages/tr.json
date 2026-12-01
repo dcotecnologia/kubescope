@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "Otomatik yenile",
+            "Both": "İkisi de",
             "Break long lines to the width of the view, to read them without scrolling sideways": "Uzun satırları görünümün genişliğine böler, yana kaydırmadan okumayı sağlar",
             "Could not refresh logs: {message}": "Günlükler yenilenemedi: {message}",
+            "Current": "Geçerli",
             "Fetch new log lines every few seconds and follow the end of the log": "Birkaç saniyede bir yeni günlük satırlarını al ve günlüğün sonunu izle",
             "No log lines returned.": "Günlük satırı döndürülmedi.",
+            "Previous": "Önceki",
             "Refresh now": "Şimdi yenile",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "Küme, çalışan konteynerin ve son yeniden başlatmadan önceki konteynerin günlüğünü tutar",
             "Updated at {time}": "{time} itibarıyla güncellendi",
             "Wrap lines": "Satırları kaydır"
         },

@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "Odświeżanie automatyczne",
+            "Both": "Oba",
             "Break long lines to the width of the view, to read them without scrolling sideways": "Łamie długie wiersze do szerokości widoku, by czytać je bez przewijania w bok",
             "Could not refresh logs: {message}": "Nie można odświeżyć logów: {message}",
+            "Current": "Bieżący",
             "Fetch new log lines every few seconds and follow the end of the log": "Pobieraj nowe wiersze logów co kilka sekund i podążaj za końcem logu",
             "No log lines returned.": "Nie zwrócono żadnych wierszy logu.",
+            "Previous": "Poprzedni",
             "Refresh now": "Odśwież teraz",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "Klaster przechowuje log działającego kontenera i tego sprzed ostatniego restartu",
             "Updated at {time}": "Zaktualizowano o {time}",
             "Wrap lines": "Zawijaj wiersze"
         },

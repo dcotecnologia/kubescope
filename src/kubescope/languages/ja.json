@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "自動更新",
+            "Both": "両方",
             "Break long lines to the width of the view, to read them without scrolling sideways": "長い行を表示幅で折り返し、横にスクロールせずに読めるようにします",
             "Could not refresh logs: {message}": "ログを更新できませんでした：{message}",
+            "Current": "現在",
             "Fetch new log lines every few seconds and follow the end of the log": "数秒ごとに新しいログ行を取得し、ログの末尾を追従します",
             "No log lines returned.": "ログ行が返されませんでした。",
+            "Previous": "直前",
             "Refresh now": "今すぐ更新",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "クラスターは、実行中のコンテナーと、最後の再起動前に動いていたコンテナーのログを保持します",
             "Updated at {time}": "{time} に更新",
             "Wrap lines": "行を折り返す"
         },

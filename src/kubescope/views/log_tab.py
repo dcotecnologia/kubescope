@@ -4,7 +4,7 @@ from kubescope.sdk.models import PodInfo, safe_file_name
 from kubescope.sdk.timezone import zone_now
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QComboBox, QPlainTextEdit, QWidget
 
 from kubescope.ui.ui_log_tab import Ui_LogTab
 from kubescope.utils.fonts import code_font
@@ -24,12 +24,22 @@ class LogTab(QWidget):
     """A Pod log viewer that keeps following the end of the log."""
 
     def __init__(
-        self, context: str, pod: PodInfo, container: str, wrap: bool = False
+        self,
+        context: str,
+        pod: PodInfo,
+        container: str,
+        wrap: bool = False,
+        source: str = "current",
     ) -> None:
         super().__init__()
         self.ui = Ui_LogTab()
         self.ui.setupUi(self)
         self.ui.logText.setFont(code_font())
+        # the lines can be selected by mouse and by keyboard (Ctrl+A, Ctrl+C)
+        self.ui.logText.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+            | Qt.TextInteractionFlag.TextSelectableByKeyboard
+        )
         self.highlighter = style_log_view(self.ui.logText)
         self.search = SearchBar(self.ui.logText)
         self.ui.logLayout.insertWidget(1, self.search)
@@ -42,6 +52,28 @@ class LogTab(QWidget):
         self.container = container
         self.busy = False
         self.closed = False
+        self.source = source  # current, previous or both: which run's log
+        self.source_combo = QComboBox()
+        self.source_combo.setProperty(
+            "variant", "filter"
+        )  # as the selects of the lists
+        self.source_combo.setToolTip(
+            self.tr(
+                "The cluster keeps the log of the container that runs and of the "
+                "one that ran before its last restart"
+            )
+        )
+        for label, value in (
+            (self.tr("Current"), "current"),
+            (self.tr("Previous"), "previous"),
+            (self.tr("Both"), "both"),
+        ):
+            self.source_combo.addItem(label, value)
+        self.source_combo.setCurrentIndex(self.source_combo.findData(source))
+        self.source_combo.setVisible(source != "current" or pod.restarts > 0)
+        self.source_combo.currentIndexChanged.connect(self._source_changed)
+        toolbar = self.ui.logToolbar
+        toolbar.insertWidget(toolbar.indexOf(self.ui.wrapCheck) + 1, self.source_combo)
         # the last line shown and its time: the next read asks only for what follows
         self.last_line: str | None = None
         self.last_time: str | None = None
@@ -62,9 +94,16 @@ class LogTab(QWidget):
             else QPlainTextEdit.LineWrapMode.NoWrap
         )
 
+    def _source_changed(self, _index: int) -> None:
+        """Another run's log is read from its start."""
+        self.source = str(self.source_combo.currentData())
+        self.last_line = None
+        self.last_time = None
+
     @property
     def auto_refresh(self) -> bool:
-        return self.ui.autoCheck.isChecked()
+        """The log of a run that ended does not grow."""
+        return self.ui.autoCheck.isChecked() and self.source != "previous"
 
     def set_logs(self, text: str) -> None:
         """Replace the text, keeping the view pinned to the end only if it
@@ -78,10 +117,24 @@ class LogTab(QWidget):
         self._empty = not shown
         shown = shown or self.tr("No log lines returned.")
         if shown != editor.toPlainText():
-            editor.setPlainText(shown)
+            self._replace(shown)
             scrollbar.setValue(scrollbar.maximum() if was_at_end else previous)
             self.search.refresh()
         self._show_updated()
+
+    def _replace(self, text: str) -> None:
+        """Put a new text in the view; what was selected stays selected while
+        the text before it is the same (a log only grows at its end)."""
+        editor = self.ui.logText
+        cursor = editor.textCursor()
+        start, end = cursor.selectionStart(), cursor.selectionEnd()
+        kept = start != end and text.startswith(editor.toPlainText()[:end])
+        editor.setPlainText(text)
+        if kept:
+            cursor = editor.textCursor()
+            cursor.setPosition(start)
+            cursor.setPosition(end, cursor.MoveMode.KeepAnchor)
+            editor.setTextCursor(cursor)
 
     def add_logs(self, text: str) -> None:
         """Add the lines that came after the ones shown, keeping the view

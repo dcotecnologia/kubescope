@@ -44,7 +44,6 @@ from kubescope.sdk.models import (
     format_cpu,
     format_memory,
     natural_key,
-    pod_highlight,
     pod_sort_key,
     resource_sort_key,
     workload_sort_key,
@@ -141,6 +140,8 @@ from kubescope.cluster import (
     get_forward_sources,
     get_node_instance,
     get_pod_logs,
+    get_pod_logs_of,
+    get_pod_logs_to_open,
     get_pod_usage,
     get_pods,
     get_resource_details,
@@ -4152,6 +4153,8 @@ class WorkloadWindow(QMainWindow):
 
     def _shimmer_for(self, table: QTableWidget) -> LoadingShimmer:
         shimmer = self._shimmers.get(table)
+        if shimmer is not None and not isValid(shimmer):
+            shimmer = None  # its table went away with a page that was built again
         if shimmer is None:
             shimmer = LoadingShimmer(
                 table,
@@ -4167,12 +4170,15 @@ class WorkloadWindow(QMainWindow):
         """Grey bars with a band of light on them stand where the rows will be
         while the table has none and loads; when it is done and still has none,
         it says so."""
+        if not isValid(table):  # a page built again while its read was running
+            self._shimmers.pop(table, None)
+            return
         if loading:
             self._attempted.add(table)
             self._shimmer_for(table).set_active(True)
             return
         shimmer = self._shimmers.get(table)
-        if shimmer is not None:
+        if shimmer is not None and isValid(shimmer):
             shimmer.set_active(False)
         self._table_empty(table)
 
@@ -4649,9 +4655,6 @@ class WorkloadWindow(QMainWindow):
             "Succeeded": (themed("#505963"), themed("#eff1f3")),
             "Failed": (themed("#a33d45"), themed("#fce9ea")),
         }
-        tints = {
-            "problem": QColor(themed("#fbe4e4")),
-        }
         # a Pod of a StatefulSet, when nothing else: the alternate surface, the
         # same tone as the background but a little different
         stateful = QColor(themed("#f3f4f7"))
@@ -4661,9 +4664,7 @@ class WorkloadWindow(QMainWindow):
         for row_index, pod in enumerate(pods):
             if row_index < len(kept) and kept[row_index] == pod:
                 continue
-            tint = tints.get(pod_highlight(pod) or "")
-            if tint is None and pod.owner and pod.owner[0] == "StatefulSet":
-                tint = stateful
+            tint = stateful if pod.owner and pod.owner[0] == "StatefulSet" else None
             values = (
                 pod.namespace,
                 str(len(pod.containers)),
@@ -5604,8 +5605,8 @@ class WorkloadWindow(QMainWindow):
             )
         if accepted:
             self._run_action(
-                get_pod_logs,
-                lambda result: self._show_logs_dialog(pod, container, result),
+                get_pod_logs_to_open,
+                lambda result: self._show_logs_dialog(pod, container, *result),
                 context,
                 pod.namespace,
                 pod.name,
@@ -7870,8 +7871,15 @@ class WorkloadWindow(QMainWindow):
             quiet=True,
         )
 
-    def _show_logs_dialog(self, pod: PodInfo, container: str, logs: str) -> None:
-        tab = LogTab(self._context(), pod, container, self.settings.wrap_log_lines)
+    def _show_logs_dialog(
+        self, pod: PodInfo, container: str, logs: str, source: str = "current"
+    ) -> None:
+        tab = LogTab(
+            self._context(), pod, container, self.settings.wrap_log_lines, source
+        )
+        tab.source_combo.currentIndexChanged.connect(
+            lambda _index: self._refresh_log(tab, True)
+        )
         tab.ui.wrapCheck.toggled.connect(self._wrap_logs)
         tab.set_logs(logs)
         timer = QTimer(tab)
@@ -7907,7 +7915,8 @@ class WorkloadWindow(QMainWindow):
             if not (tab.auto_refresh and on_screen):
                 return
         tab.busy = True
-        since = None if force else tab.last_time  # a button press reads it all again
+        # a button press reads it all again, and so does the log of another run
+        since = None if force or tab.source != "current" else tab.last_time
 
         def done(result: str) -> None:
             tab.busy = False
@@ -7924,13 +7933,15 @@ class WorkloadWindow(QMainWindow):
                 tab.set_error(message)
 
         self._run_action(
-            get_pod_logs,
+            get_pod_logs_of,
             done,
             tab.context,
             tab.pod.namespace,
             tab.pod.name,
             tab.container,
-            *((500, since) if since else ()),
+            tab.source,
+            500,
+            since,
             on_error=failed,
             quiet=True,
         )

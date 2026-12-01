@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "ऑटो-रीफ़्रेश",
+            "Both": "दोनों",
             "Break long lines to the width of the view, to read them without scrolling sideways": "लंबी पंक्तियों को दृश्य की चौड़ाई पर तोड़ें, ताकि बिना बगल में स्क्रॉल किए पढ़ा जा सके",
             "Could not refresh logs: {message}": "लॉग रीफ़्रेश नहीं हो सके: {message}",
+            "Current": "वर्तमान",
             "Fetch new log lines every few seconds and follow the end of the log": "हर कुछ सेकंड में नई लॉग पंक्तियाँ लाएँ और लॉग के अंत का अनुसरण करें",
             "No log lines returned.": "कोई लॉग पंक्ति नहीं मिली।",
+            "Previous": "पिछला",
             "Refresh now": "अभी रीफ़्रेश करें",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "क्लस्टर चल रहे कंटेनर और आखिरी रीस्टार्ट से पहले चले कंटेनर का लॉग रखता है",
             "Updated at {time}": "{time} पर अपडेट किया गया",
             "Wrap lines": "पंक्तियाँ लपेटें"
         },

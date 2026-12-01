@@ -397,7 +397,7 @@ def test_single_pod_and_container_skip_the_choice_prompts(monkeypatch) -> None:
 
     window._choose_pod_for_logs("ctx", [pod])
 
-    assert dispatched[0][0].__name__ == "get_pod_logs"
+    assert dispatched[0][0].__name__ == "get_pod_logs_to_open"
     assert dispatched[0][1] == ("ctx", "default", "api-1", "app")
     window.close()
 
@@ -427,8 +427,8 @@ def test_log_tab_refreshes_quietly_with_the_pods_context(monkeypatch) -> None:
     window._refresh_log(tab, force=True)
 
     operation, ok, args, kwargs = calls[0]
-    assert operation.__name__ == "get_pod_logs"
-    assert args == ("prod", "default", "api-1", "app")
+    assert operation.__name__ == "get_pod_logs_of"
+    assert args == ("prod", "default", "api-1", "app", "current", 500, None)
     assert kwargs["quiet"] is True  # no spinner every few seconds
     assert tab.busy
     window._refresh_log(tab, force=True)  # one request in flight at a time
@@ -500,7 +500,7 @@ def test_log_tab_asks_only_for_the_lines_after_the_last_one(monkeypatch) -> None
     assert tab.last_time == "2026-10-08T00:00:02Z"
 
     window._refresh_log(tab, force=True)  # a button press reads it all again
-    assert calls[-1][1] == ("prod", "default", "api-1", "app")
+    assert calls[-1][1] == ("prod", "default", "api-1", "app", "current", 500, None)
     calls[-1][0](first)
     assert tab.ui.logText.toPlainText() == first
 
@@ -512,7 +512,15 @@ def test_log_tab_asks_only_for_the_lines_after_the_last_one(monkeypatch) -> None
     window.viewer_tabs.setCurrentWidget(tab)
     window._refresh_log(tab)
     ok, args = calls[-1]
-    assert args == ("prod", "default", "api-1", "app", 500, "2026-10-08T00:00:02Z")
+    assert args == (
+        "prod",
+        "default",
+        "api-1",
+        "app",
+        "current",
+        500,
+        "2026-10-08T00:00:02Z",
+    )
 
     # the cluster repeats the last line it was given, then the new ones
     ok("2026-10-08T00:00:02Z two\n2026-10-08T00:00:03Z \x1b[0mthree\n\n")
@@ -1190,3 +1198,47 @@ def test_the_columns_of_the_events_of_the_workloads_overview_can_be_dragged(
     widths = window_module.EVENTS_COLUMN_WIDTHS
     assert [table.columnWidth(column) for column in range(len(widths))] == list(widths)
     window.close()
+
+
+def test_log_tab_offers_the_logs_of_both_runs_of_a_restarted_pod(monkeypatch) -> None:
+    window, tab = _open_log_tab(monkeypatch)
+    assert tab.source_combo.isHidden()  # a pod that never restarted has one log
+    window.close()
+
+    restarted = PodInfo("default", "api-2", "Running", 1, 1, "1d", ("app",), 3)
+    tab = LogTab("prod", restarted, "app")
+    assert not tab.source_combo.isHidden()
+    assert [tab.source_combo.itemData(i) for i in range(3)] == [
+        "current",
+        "previous",
+        "both",
+    ]
+    tab.last_time = "2026-01-01T00:00:00Z"
+    tab.source_combo.setCurrentIndex(2)
+    assert tab.source == "both" and tab.last_time is None  # read from the start
+    assert tab.auto_refresh  # the current run grows
+    tab.source_combo.setCurrentIndex(1)
+    assert not tab.auto_refresh  # a run that ended does not
+
+
+def test_the_log_can_be_selected_by_mouse_and_keyboard(monkeypatch) -> None:
+    window, tab = _open_log_tab(monkeypatch)
+    editor = tab.ui.logText
+    flags = editor.textInteractionFlags()
+    assert flags & Qt.TextInteractionFlag.TextSelectableByMouse
+    assert flags & Qt.TextInteractionFlag.TextSelectableByKeyboard
+    tab.set_logs("2026-01-01T00:00:00Z one\n2026-01-01T00:00:01Z two\n")
+    editor.selectAll()
+    start, end = (
+        editor.textCursor().selectionStart(),
+        editor.textCursor().selectionEnd(),
+    )
+    tab.set_logs("2026-01-01T00:00:00Z one\n2026-01-01T00:00:01Z two\nthree\n")
+    cursor = editor.textCursor()
+    assert (cursor.selectionStart(), cursor.selectionEnd()) == (start, end)  # kept
+    window.close()
+
+
+def test_the_log_source_select_is_the_select_of_the_app() -> None:
+    pod = PodInfo("default", "api-2", "Running", 1, 1, "1d", ("app",), 3)
+    assert LogTab("prod", pod, "app").source_combo.property("variant") == "filter"

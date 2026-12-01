@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "רענון אוטומטי",
+            "Both": "שניהם",
             "Break long lines to the width of the view, to read them without scrolling sideways": "שבירת שורות ארוכות לרוחב התצוגה, כדי לקרוא בלי לגלול הצידה",
             "Could not refresh logs: {message}": "לא ניתן לרענן את היומנים: {message}",
+            "Current": "נוכחי",
             "Fetch new log lines every few seconds and follow the end of the log": "משוך שורות יומן חדשות כל כמה שניות ועקוב אחר סוף היומן",
             "No log lines returned.": "לא הוחזרו שורות יומן.",
+            "Previous": "קודם",
             "Refresh now": "רענן עכשיו",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "האשכול שומר את היומן של הקונטיינר הפועל ושל זה שרץ לפני ההפעלה מחדש האחרונה",
             "Updated at {time}": "עודכן ב-{time}",
             "Wrap lines": "גלישת שורות"
         },

@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "Automatisch verversen",
+            "Both": "Beide",
             "Break long lines to the width of the view, to read them without scrolling sideways": "Breek lange regels af op de breedte van het beeld, om ze te lezen zonder opzij te scrollen",
             "Could not refresh logs: {message}": "Logs konden niet worden ververst: {message}",
+            "Current": "Huidig",
             "Fetch new log lines every few seconds and follow the end of the log": "Haal om de paar seconden nieuwe logregels op en volg het einde van de log",
             "No log lines returned.": "Geen logregels teruggegeven.",
+            "Previous": "Vorige",
             "Refresh now": "Nu verversen",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "Het cluster bewaart het log van de draaiende container en van die vóór de laatste herstart",
             "Updated at {time}": "Bijgewerkt om {time}",
             "Wrap lines": "Regels afbreken"
         },

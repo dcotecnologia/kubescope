@@ -213,6 +213,62 @@ def test_get_pod_logs_selects_container_and_caps_lines(monkeypatch) -> None:
     ]
 
 
+def test_the_log_before_the_last_restart_is_asked_for_as_the_previous(
+    monkeypatch,
+) -> None:
+    queries = []
+
+    def fake_request(path, context, query=None, accept="application/json"):
+        queries.append(query)
+        return b"crashed"
+
+    monkeypatch.setattr(cluster, "_request", fake_request)
+    assert cluster.get_pod_logs("dev", "ns", "p", "app", previous=True) == "crashed"
+    assert ("previous", "true") in queries[0]
+
+
+def test_both_logs_come_together_with_a_line_between_them(monkeypatch) -> None:
+    def fake_get(context, namespace, pod, container, tail=500, since=None, *a, **kw):
+        return "before\n" if kw.get("previous") else "now\n"
+
+    monkeypatch.setattr(cluster, "get_pod_logs", fake_get)
+    both = cluster.get_pod_logs_of("dev", "ns", "p", "app", "both")
+    assert both == f"before\n{cluster.RESTART_MARK}\nnow\n"
+    assert cluster.get_pod_logs_of("dev", "ns", "p", "app", "previous") == "before\n"
+    assert cluster.get_pod_logs_of("dev", "ns", "p", "app") == "now\n"
+
+
+def test_a_run_that_has_no_log_leaves_the_other_alone(monkeypatch) -> None:
+    def fake_get(context, namespace, pod, container, tail=500, since=None, *a, **kw):
+        if kw.get("previous"):
+            raise cluster.ClusterError("previous terminated container not found")
+        return "now\n"
+
+    monkeypatch.setattr(cluster, "get_pod_logs", fake_get)
+    assert cluster.get_pod_logs_of("dev", "ns", "p", "app", "both") == "now\n"
+
+    def waiting(context, namespace, pod, container, tail=500, since=None, *a, **kw):
+        if kw.get("previous"):
+            return "crashed\n"
+        raise cluster.ClusterError("container is waiting to start: CrashLoopBackOff")
+
+    monkeypatch.setattr(cluster, "get_pod_logs", waiting)
+    assert cluster.get_pod_logs_of("dev", "ns", "p", "app", "both") == "crashed\n"
+    assert cluster.get_pod_logs_to_open("dev", "ns", "p", "app") == (
+        "crashed\n",
+        "previous",
+    )
+
+    def broken(*a, **kw):
+        raise cluster.ClusterError("forbidden")
+
+    monkeypatch.setattr(cluster, "get_pod_logs", broken)
+    with pytest.raises(cluster.ClusterError):
+        cluster.get_pod_logs_to_open("dev", "ns", "p", "app")
+    with pytest.raises(cluster.ClusterError):
+        cluster.get_pod_logs_of("dev", "ns", "p", "app", "both")
+
+
 def test_get_pod_logs_asks_only_for_the_lines_after_the_ones_seen(monkeypatch) -> None:
     requests = []
 
@@ -4137,3 +4193,20 @@ def test_nothing_is_said_when_the_kubeconfig_cannot_be_read(monkeypatch) -> None
 
     monkeypatch.setattr(cluster, "_kubeconfig", broken)
     assert cluster.kube_problems() == []
+
+
+def test_the_log_of_a_run_that_ended_is_read_whole_not_by_its_tail(monkeypatch) -> None:
+    queries = []
+
+    def fake_request(path, context, query=None, accept="application/json"):
+        queries.append(dict(query or []))
+        return b"x"
+
+    monkeypatch.setattr(cluster, "_request", fake_request)
+    cluster.get_pod_logs_of("dev", "ns", "p", "app", "previous")
+    cluster.get_pod_logs_of("dev", "ns", "p", "app", "both")
+    assert all("tailLines" not in query for query in queries)
+    assert all(
+        query["limitBytes"] == str(cluster.LOG_WINDOW_BYTES) for query in queries
+    )
+    assert [query.get("previous") for query in queries] == ["true", "true", None]

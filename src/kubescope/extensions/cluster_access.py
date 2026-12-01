@@ -77,6 +77,7 @@ class ClusterBridge:
         since_time: str | None = None,
         since_seconds: int = 0,
         limit_bytes: int = 0,
+        previous: bool = False,
     ) -> str:
         return cluster.get_pod_logs(
             context,
@@ -87,6 +88,7 @@ class ClusterBridge:
             since_time,
             since_seconds,
             limit_bytes,
+            previous,
         )
 
     def get_pod_container_usage(

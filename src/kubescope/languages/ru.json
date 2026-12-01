@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "Автообновление",
+            "Both": "Оба",
             "Break long lines to the width of the view, to read them without scrolling sideways": "Переносит длинные строки по ширине области, чтобы читать их без горизонтальной прокрутки",
             "Could not refresh logs: {message}": "Не удалось обновить журналы: {message}",
+            "Current": "Текущий",
             "Fetch new log lines every few seconds and follow the end of the log": "Получать новые строки журнала каждые несколько секунд и следить за концом журнала",
             "No log lines returned.": "Строки журнала не получены.",
+            "Previous": "Предыдущий",
             "Refresh now": "Обновить сейчас",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "Кластер хранит лог работающего контейнера и контейнера до последнего перезапуска",
             "Updated at {time}": "Обновлено в {time}",
             "Wrap lines": "Переносить строки"
         },

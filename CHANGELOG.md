@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- The log of a Pod that restarted offers a **Current / Previous / Both** select: the previous run's log, where the crash is told, and both together with a line where the container restarted; the previous and both are read whole, not by the last 500 lines, and a container that waits to start again (CrashLoopBackOff) opens on the previous one, which the cluster keeps along with the current by @danilogco
+
+### Changed
+
+- A Pod with restarts no longer has a red background on its row: the badge of the restarts says it by @danilogco
+
+### Fixed
+
+- The text of a log can be selected with the keyboard too (Ctrl+A, Ctrl+C), and what is selected stays selected when the log is read again by @danilogco
+- The details of a large resource (a Helm release with its templates) no longer freeze the app when they open: the raw JSON and YAML are written out when their tab is first shown, not when the details open by @danilogco
+- The arrow of the order of a column of an extension table sits right after the title, not at the far edge of the column, and the first column (the one with the check box) shows it too by @danilogco
+- An extension whose page was built again while it read no longer raises an error at the end of the read, for the loading effect of a table that is already gone by @danilogco
+
 ## [2.12.0] - 2026-11-30
 
 ### Added

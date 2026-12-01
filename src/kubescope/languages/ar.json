@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "تحديث تلقائي",
+            "Both": "كلاهما",
             "Break long lines to the width of the view, to read them without scrolling sideways": "قسّم الأسطر الطويلة على عرض العرض لقراءتها دون التمرير جانبياً",
             "Could not refresh logs: {message}": "تعذّر تحديث السجلات: {message}",
+            "Current": "الحالي",
             "Fetch new log lines every few seconds and follow the end of the log": "يجلب أسطر سجل جديدة كل بضع ثوانٍ ويتابع نهاية السجل",
             "No log lines returned.": "لم يتم إرجاع أي أسطر من السجل.",
+            "Previous": "السابق",
             "Refresh now": "حدّث الآن",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "يحتفظ العنقود بسجل الحاوية العاملة وسجل الحاوية التي عملت قبل آخر إعادة تشغيل",
             "Updated at {time}": "تم التحديث في {time}",
             "Wrap lines": "التفاف الأسطر"
         },

@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "تازه‌سازی خودکار",
+            "Both": "هر دو",
             "Break long lines to the width of the view, to read them without scrolling sideways": "خطوط طولانی را به عرض نما بشکن تا بدون پیمایش افقی خوانده شوند",
             "Could not refresh logs: {message}": "تازه‌سازی گزارش‌ها ممکن نبود: {message}",
+            "Current": "فعلی",
             "Fetch new log lines every few seconds and follow the end of the log": "هر چند ثانیه خطوط جدید گزارش را بگیر و انتهای گزارش را دنبال کن",
             "No log lines returned.": "هیچ خط گزارشی برگردانده نشد.",
+            "Previous": "قبلی",
             "Refresh now": "اکنون تازه‌سازی کن",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "خوشه لاگ کانتینر در حال اجرا و کانتینر پیش از آخرین راه‌اندازی مجدد را نگه می‌دارد",
             "Updated at {time}": "به‌روزرسانی در {time}",
             "Wrap lines": "شکستن خطوط"
         },

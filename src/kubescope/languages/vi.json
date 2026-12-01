@@ -199,11 +199,15 @@
         },
         "LogTab": {
             "Auto-refresh": "Tự động làm mới",
+            "Both": "Cả hai",
             "Break long lines to the width of the view, to read them without scrolling sideways": "Ngắt các dòng dài theo chiều rộng khung nhìn để đọc mà không cần cuộn ngang",
             "Could not refresh logs: {message}": "Không thể làm mới nhật ký: {message}",
+            "Current": "Hiện tại",
             "Fetch new log lines every few seconds and follow the end of the log": "Lấy các dòng nhật ký mới sau mỗi vài giây và theo dõi phần cuối của nhật ký",
             "No log lines returned.": "Không có dòng nhật ký nào được trả về.",
+            "Previous": "Trước đó",
             "Refresh now": "Làm mới ngay",
+            "The cluster keeps the log of the container that runs and of the one that ran before its last restart": "Cụm giữ log của container đang chạy và của container trước lần khởi động lại gần nhất",
             "Updated at {time}": "Cập nhật lúc {time}",
             "Wrap lines": "Ngắt dòng"
         },
