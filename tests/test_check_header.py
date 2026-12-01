@@ -72,3 +72,20 @@ def test_a_click_elsewhere_or_without_a_box_asks_nothing() -> None:
     )
 
     assert asked == []
+
+
+def test_the_arrow_of_the_order_is_drawn_next_to_the_title() -> None:
+    _table, header = make()
+    header.setSortIndicatorShown(True)
+    header.setSortIndicator(1, Qt.SortOrder.DescendingOrder)
+    assert "width: 0" in header.styleSheet()  # the style draws none of its own
+    header.setSortIndicator(1, Qt.SortOrder.AscendingOrder)
+    assert not header.grab().isNull()  # both arrows are drawn
+
+
+def test_the_arrow_is_drawn_in_the_section_with_the_box() -> None:
+    _table, header = make()
+    header.set_column(0)
+    header.setSortIndicatorShown(True)
+    header.setSortIndicator(0, Qt.SortOrder.AscendingOrder)
+    assert not header.grab().isNull()

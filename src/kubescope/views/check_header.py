@@ -2,7 +2,7 @@
 at once, as the lists of Lens have."""
 
 from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QHeaderView, QWidget
 
 from kubescope.theme import themed
@@ -10,6 +10,8 @@ from kubescope.theme import themed
 BOX = 16  # px, the same as the boxes of the rows
 LEFT = 8  # px between the left edge of the section and the box
 SHIFT = LEFT + BOX + 8  # what the title of the section moves to the right
+ARROW_W, ARROW_H = 9, 6  # px, the arrow of the order, as the lists of the app
+ARROW_GAP = 6  # px between the title and the arrow of the order
 
 
 class CheckHeader(QHeaderView):
@@ -23,6 +25,12 @@ class CheckHeader(QHeaderView):
         super().__init__(Qt.Orientation.Horizontal, parent)
         self.column = -1
         self.check_state = Qt.CheckState.Unchecked
+        # the arrow of the style sits at the far edge of the section, away from the
+        # title that is centered: it is drawn by `paintSection`, next to the title
+        self.setStyleSheet(
+            "QHeaderView::up-arrow, QHeaderView::down-arrow"
+            " { image: none; width: 0; height: 0; }"
+        )
 
     def set_column(self, column: int) -> None:
         """The column whose section has the check box; -1 for none."""
@@ -57,13 +65,36 @@ class CheckHeader(QHeaderView):
         top = (self.height() - BOX) // 2
         return QRect(left + LEFT, top, BOX, BOX)
 
+    def _draw_arrow(self, painter: QPainter, rect: QRect, logical: int) -> None:
+        """The arrow of the order, right after the title of the section."""
+        if not self.isSortIndicatorShown() or self.sortIndicatorSection() != logical:
+            return
+        title = str(self.model().headerData(logical, Qt.Orientation.Horizontal) or "")
+        left = rect.center().x() + self.fontMetrics().horizontalAdvance(title) // 2
+        left += ARROW_GAP
+        top = rect.center().y() - ARROW_H // 2
+        up = self.sortIndicatorOrder() == Qt.SortOrder.AscendingOrder
+        points = (
+            [(0, ARROW_H), (ARROW_W, ARROW_H), (ARROW_W / 2, 0)]
+            if up
+            else [(0, 0), (ARROW_W, 0), (ARROW_W / 2, ARROW_H)]
+        )
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(themed("#3220a0")))
+        painter.drawPolygon(QPolygonF([QPointF(left + x, top + y) for x, y in points]))
+        painter.restore()
+
     def paintSection(self, painter: QPainter, rect: QRect, logicalIndex: int) -> None:
         if logicalIndex != self.column:
             super().paintSection(painter, rect, logicalIndex)
+            self._draw_arrow(painter, rect, logicalIndex)
             return
         painter.save()
         super().paintSection(painter, rect.adjusted(SHIFT, 0, 0, 0), logicalIndex)
         painter.restore()
+        self._draw_arrow(painter, rect.adjusted(SHIFT, 0, 0, 0), logicalIndex)
         strip = QRect(rect.left(), rect.top(), SHIFT, rect.height())
         painter.fillRect(strip, QColor(themed("#fbfbfc")))  # as the section is
         painter.setPen(QColor(themed("#dfe2e9")))
