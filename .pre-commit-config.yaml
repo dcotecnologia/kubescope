@@ -9,7 +9,7 @@ default_install_hook_types:
 
 repos:
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.9
+    rev: 0.13.11
     hooks:
       - id: uv-lock
 
@@ -85,7 +85,7 @@ repos:
         args: ["--config", ".markdownlint.json", "--fix"]
 
   - repo: https://github.com/dcotecnologia/keepmeachangelog-lint
-    rev: v0.1.0
+    rev: v1.0.0
     hooks:
       - id: keepmeachangelog-lint
         args: [--fix, --validation-depth, "10", --version-from, pyproject.toml]
