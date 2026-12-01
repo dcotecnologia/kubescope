@@ -138,6 +138,12 @@ class DetailTab(QWidget):
             )
         return self._yaml_text
 
+    @property
+    def raw_text(self) -> str:
+        """The text of the format shown last, whether or not its tab was
+        shown."""
+        return self.yaml_text if self.raw_format == "yaml" else self.json_text
+
     def _fill_editor(self, yaml_format: bool) -> None:
         """Put the raw text in the editor, once for each format."""
         wanted = "yaml" if yaml_format else "json"

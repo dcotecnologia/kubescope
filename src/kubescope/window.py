@@ -4153,8 +4153,6 @@ class WorkloadWindow(QMainWindow):
 
     def _shimmer_for(self, table: QTableWidget) -> LoadingShimmer:
         shimmer = self._shimmers.get(table)
-        if shimmer is not None and not isValid(shimmer):
-            shimmer = None  # its table went away with a page that was built again
         if shimmer is None:
             shimmer = LoadingShimmer(
                 table,
@@ -6463,10 +6461,10 @@ class WorkloadWindow(QMainWindow):
         if tab is None:
             return
         if isinstance(tab, LogTab):
-            editor = tab.ui.logText
+            text = tab.ui.logText.toPlainText()
         else:
             assert isinstance(tab, DetailTab)
-            editor = tab.editor
+            text = tab.raw_text  # the editor is filled when a raw tab is shown
         path, _filter = QFileDialog.getSaveFileName(
             self,
             self.tr("Save to a file"),
@@ -6475,7 +6473,7 @@ class WorkloadWindow(QMainWindow):
         if not path:
             return
         try:
-            Path(path).write_text(editor.toPlainText(), encoding="utf-8")
+            Path(path).write_text(text, encoding="utf-8")
         except OSError as error:
             logger.warning("Could not save the tab to a file: %s", error.strerror)
             self._show_message(
@@ -6523,7 +6521,7 @@ class WorkloadWindow(QMainWindow):
             if isinstance(tab, LogTab):
                 text = tab.ui.logText.toPlainText()
             elif isinstance(tab, DetailTab):
-                text = tab.editor.toPlainText()
+                text = tab.raw_text
         extra: tuple[str, ...] = ()
         open_tabs = self._open_tabs()
         if open_tabs:
