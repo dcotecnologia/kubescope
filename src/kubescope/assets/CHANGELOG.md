@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-01
+
 ### Added
 
 - The log of a Pod that restarted offers a **Current / Previous / Both** select: the previous run's log, where the crash is told, and both together with a line where the container restarted; the previous and both are read whole, not by the last 500 lines, and a container that waits to start again (CrashLoopBackOff) opens on the previous one, which the cluster keeps along with the current by @danilogco
@@ -872,7 +874,8 @@ The first release.
 
 - Pod logs and resource details are still never written to disk by the app on its own. **Save** is the only exception, and it writes only to the file the user chooses. SECURITY.md says so by @danilogco
 
-[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.12.0...HEAD
+[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.13.0...HEAD
+[2.13.0]: https://github.com/dcotecnologia/kubescope/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/dcotecnologia/kubescope/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/dcotecnologia/kubescope/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/dcotecnologia/kubescope/compare/v2.9.0...v2.10.0
