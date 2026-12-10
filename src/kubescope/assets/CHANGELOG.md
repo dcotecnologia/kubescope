@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- A message of a problem with several lines or a long one (such as the conflicts of an apply) now shows a short line, with the whole text one click away under **Show Details** by @danilogco
+
 ## [2.13.0] - 2026-12-01
 
 ### Added

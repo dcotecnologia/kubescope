@@ -5724,7 +5724,14 @@ class WorkloadWindow(QMainWindow):
         box = QMessageBox(self)
         box.setIcon(icon)
         box.setWindowTitle(title)
-        box.setText(text)
+        headline, _, rest = text.strip().partition("\n")
+        if rest.strip() or len(headline) > 160:
+            # a short line says what went wrong; the whole text is one click
+            # away (and can be selected and copied)
+            box.setText(headline if rest.strip() else headline[:157] + "...")
+            box.setDetailedText(text.strip())
+        else:
+            box.setText(text)
         ok = box.addButton(self.tr("OK"), QMessageBox.ButtonRole.AcceptRole)
         box.setDefaultButton(ok)
         self._style_box_buttons(box)

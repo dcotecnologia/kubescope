@@ -829,3 +829,22 @@ def test_the_extensions_are_not_lent_a_context_the_person_disconnected(
 
     window.settings.set_disabled_contexts(set())  # connected again
     assert window.extension_host.cluster.list_contexts() == ["a", "b"]
+
+
+def test_show_message_keeps_long_text_in_details(window, monkeypatch):
+    seen = {}
+
+    def fake_exec(box):
+        seen["text"] = box.text()
+        seen["details"] = box.detailedText()
+
+    monkeypatch.setattr(QMessageBox, "exec", fake_exec)
+    window._show_message(
+        QMessageBox.Icon.Information,
+        "Plugins",
+        "Conflicts:\nDeployment a\nDeployment b",
+    )
+    assert seen == {
+        "text": "Conflicts:",
+        "details": "Conflicts:\nDeployment a\nDeployment b",
+    }
