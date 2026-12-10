@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-10
+
 ### Changed
 
 - The default namespace is now chosen for each context, in the table of contexts in Settings, instead of one for all of them; the one saved before is not carried over by @danilogco
@@ -879,7 +881,8 @@ The first release.
 
 - Pod logs and resource details are still never written to disk by the app on its own. **Save** is the only exception, and it writes only to the file the user chooses. SECURITY.md says so by @danilogco
 
-[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.13.0...HEAD
+[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.14.0...HEAD
+[2.14.0]: https://github.com/dcotecnologia/kubescope/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/dcotecnologia/kubescope/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/dcotecnologia/kubescope/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/dcotecnologia/kubescope/compare/v2.10.0...v2.11.0
