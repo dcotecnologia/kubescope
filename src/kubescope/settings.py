@@ -26,7 +26,7 @@ DEFAULTS: dict[str, Any] = {
     "remember_last_context": True,
     "last_context": None,
     "last_screen": [0, ""],
-    "default_namespace": "",
+    "context_namespaces": {},
     "context_aliases": {},
     "disabled_contexts": [],
     "hidden_columns": {},
@@ -264,9 +264,16 @@ class Settings:
             and _EXTENSION_ID.fullmatch(name)
             and isinstance(data, dict)
         }
-        namespace = self._data["default_namespace"]
-        if not (isinstance(namespace, str) and is_namespace_name(namespace)):
-            self._data["default_namespace"] = ""  # empty means all namespaces
+        stored_namespaces = self._data["context_namespaces"]
+        self._data["context_namespaces"] = {
+            context: namespace
+            for context, namespace in (
+                stored_namespaces.items() if isinstance(stored_namespaces, dict) else []
+            )
+            if isinstance(context, str)
+            and isinstance(namespace, str)
+            and is_namespace_name(namespace)
+        }
         self.language = self._data["language"]
         self.timezone = self._data["timezone"]
         self.theme = self._data["theme"]
@@ -741,13 +748,21 @@ class Settings:
         self._data["last_screen"] = [value[0], value[1]]
 
     @property
-    def default_namespace(self) -> str:
-        """The namespace each context opens on; empty for all of them."""
-        return self._data["default_namespace"]
+    def context_namespaces(self) -> dict[str, str]:
+        return dict(self._data["context_namespaces"])
 
-    @default_namespace.setter
-    def default_namespace(self, value: str) -> None:
-        self._data["default_namespace"] = value if is_namespace_name(value) else ""
+    def default_namespace(self, context: str) -> str:
+        """The namespace a context opens on; empty for all of them."""
+        return self._data["context_namespaces"].get(context, "")
+
+    def set_default_namespaces(self, namespaces: dict[str, str]) -> None:
+        """Replace the namespace each context opens on; an invalid or empty
+        name leaves that context on all namespaces."""
+        self._data["context_namespaces"] = {
+            context: namespace
+            for context, namespace in namespaces.items()
+            if is_namespace_name(namespace)
+        }
 
     @property
     def context_aliases(self) -> dict[str, str]:

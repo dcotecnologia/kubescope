@@ -261,39 +261,13 @@
              </widget>
             </item>
             <item row="2" column="0">
-             <widget class="QLabel" name="defaultNamespaceLabel">
-              <property name="text">
-               <string>Default namespace</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QLineEdit" name="defaultNamespaceEdit">
-              <property name="minimumSize">
-               <size>
-                <width>200</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="toolTip">
-               <string>The namespace each context opens on. Leave empty to show all of them.</string>
-              </property>
-              <property name="placeholderText">
-               <string>All namespaces</string>
-              </property>
-              <property name="variant" stdset="0">
-               <string notr="true">filter</string>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="0">
              <widget class="QLabel" name="terminalLabel">
               <property name="text">
                <string>Terminal</string>
               </property>
              </widget>
             </item>
-            <item row="3" column="1">
+            <item row="2" column="1">
              <widget class="QComboBox" name="terminalCombo">
               <property name="minimumSize">
                <size>
@@ -309,7 +283,7 @@
               </property>
              </widget>
             </item>
-            <item row="4" column="1">
+            <item row="3" column="1">
              <widget class="QLineEdit" name="terminalCommandEdit">
               <property name="minimumSize">
                <size>
@@ -328,7 +302,7 @@
               </property>
              </widget>
             </item>
-            <item row="5" column="0" colspan="2">
+            <item row="4" column="0" colspan="2">
              <widget class="QCheckBox" name="rememberCheck">
               <property name="text">
                <string>Remember the last used context</string>
@@ -338,7 +312,7 @@
               </property>
              </widget>
             </item>
-            <item row="6" column="0" colspan="2">
+            <item row="5" column="0" colspan="2">
              <widget class="QCheckBox" name="updatesCheck">
               <property name="text">
                <string>Check GitHub for a new version when the app starts and every hour</string>
@@ -351,7 +325,7 @@
               </property>
              </widget>
             </item>
-            <item row="7" column="0" colspan="2">
+            <item row="6" column="0" colspan="2">
              <widget class="QCheckBox" name="backgroundCheck">
               <property name="text">
                <string>Keep running in the background, with an icon in the system tray</string>
@@ -364,7 +338,7 @@
               </property>
              </widget>
             </item>
-            <item row="8" column="0" colspan="2">
+            <item row="7" column="0" colspan="2">
              <widget class="QCheckBox" name="titleBarCheck">
               <property name="text">
                <string>Use the title bar of the system</string>
@@ -374,7 +348,7 @@
               </property>
              </widget>
             </item>
-            <item row="9" column="0" colspan="2">
+            <item row="8" column="0" colspan="2">
              <widget class="QCheckBox" name="animationsCheck">
               <property name="text">
                <string>Animate windows and lists as they open</string>
@@ -384,7 +358,7 @@
               </property>
              </widget>
             </item>
-            <item row="10" column="0" colspan="2">
+            <item row="9" column="0" colspan="2">
              <widget class="QCheckBox" name="welcomeCheck">
               <property name="text">
                <string>Show the welcome page when the app starts</string>
@@ -1265,6 +1239,11 @@
             <column>
              <property name="text">
               <string>DISPLAY NAME</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>DEFAULT NAMESPACE</string>
              </property>
             </column>
             <column>

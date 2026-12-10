@@ -148,29 +148,17 @@ class Ui_SettingsPage(object):
 
         self.generalForm.setWidget(1, QFormLayout.ItemRole.FieldRole, self.timezoneCombo)
 
-        self.defaultNamespaceLabel = QLabel(self.generalCard)
-        self.defaultNamespaceLabel.setObjectName(u"defaultNamespaceLabel")
-
-        self.generalForm.setWidget(2, QFormLayout.ItemRole.LabelRole, self.defaultNamespaceLabel)
-
-        self.defaultNamespaceEdit = QLineEdit(self.generalCard)
-        self.defaultNamespaceEdit.setObjectName(u"defaultNamespaceEdit")
-        self.defaultNamespaceEdit.setMinimumSize(QSize(200, 0))
-        self.defaultNamespaceEdit.setProperty(u"variant", u"filter")
-
-        self.generalForm.setWidget(2, QFormLayout.ItemRole.FieldRole, self.defaultNamespaceEdit)
-
         self.terminalLabel = QLabel(self.generalCard)
         self.terminalLabel.setObjectName(u"terminalLabel")
 
-        self.generalForm.setWidget(3, QFormLayout.ItemRole.LabelRole, self.terminalLabel)
+        self.generalForm.setWidget(2, QFormLayout.ItemRole.LabelRole, self.terminalLabel)
 
         self.terminalCombo = QComboBox(self.generalCard)
         self.terminalCombo.setObjectName(u"terminalCombo")
         self.terminalCombo.setMinimumSize(QSize(200, 0))
         self.terminalCombo.setProperty(u"variant", u"filter")
 
-        self.generalForm.setWidget(3, QFormLayout.ItemRole.FieldRole, self.terminalCombo)
+        self.generalForm.setWidget(2, QFormLayout.ItemRole.FieldRole, self.terminalCombo)
 
         self.terminalCommandEdit = QLineEdit(self.generalCard)
         self.terminalCommandEdit.setObjectName(u"terminalCommandEdit")
@@ -178,40 +166,40 @@ class Ui_SettingsPage(object):
         self.terminalCommandEdit.setPlaceholderText(u"alacritty -e")
         self.terminalCommandEdit.setProperty(u"variant", u"filter")
 
-        self.generalForm.setWidget(4, QFormLayout.ItemRole.FieldRole, self.terminalCommandEdit)
+        self.generalForm.setWidget(3, QFormLayout.ItemRole.FieldRole, self.terminalCommandEdit)
 
         self.rememberCheck = QCheckBox(self.generalCard)
         self.rememberCheck.setObjectName(u"rememberCheck")
         self.rememberCheck.setChecked(True)
 
-        self.generalForm.setWidget(5, QFormLayout.ItemRole.SpanningRole, self.rememberCheck)
+        self.generalForm.setWidget(4, QFormLayout.ItemRole.SpanningRole, self.rememberCheck)
 
         self.updatesCheck = QCheckBox(self.generalCard)
         self.updatesCheck.setObjectName(u"updatesCheck")
         self.updatesCheck.setChecked(True)
 
-        self.generalForm.setWidget(6, QFormLayout.ItemRole.SpanningRole, self.updatesCheck)
+        self.generalForm.setWidget(5, QFormLayout.ItemRole.SpanningRole, self.updatesCheck)
 
         self.backgroundCheck = QCheckBox(self.generalCard)
         self.backgroundCheck.setObjectName(u"backgroundCheck")
         self.backgroundCheck.setChecked(True)
 
-        self.generalForm.setWidget(7, QFormLayout.ItemRole.SpanningRole, self.backgroundCheck)
+        self.generalForm.setWidget(6, QFormLayout.ItemRole.SpanningRole, self.backgroundCheck)
 
         self.titleBarCheck = QCheckBox(self.generalCard)
         self.titleBarCheck.setObjectName(u"titleBarCheck")
 
-        self.generalForm.setWidget(8, QFormLayout.ItemRole.SpanningRole, self.titleBarCheck)
+        self.generalForm.setWidget(7, QFormLayout.ItemRole.SpanningRole, self.titleBarCheck)
 
         self.animationsCheck = QCheckBox(self.generalCard)
         self.animationsCheck.setObjectName(u"animationsCheck")
 
-        self.generalForm.setWidget(9, QFormLayout.ItemRole.SpanningRole, self.animationsCheck)
+        self.generalForm.setWidget(8, QFormLayout.ItemRole.SpanningRole, self.animationsCheck)
 
         self.welcomeCheck = QCheckBox(self.generalCard)
         self.welcomeCheck.setObjectName(u"welcomeCheck")
 
-        self.generalForm.setWidget(10, QFormLayout.ItemRole.SpanningRole, self.welcomeCheck)
+        self.generalForm.setWidget(9, QFormLayout.ItemRole.SpanningRole, self.welcomeCheck)
 
 
         self.generalCardLayout.addLayout(self.generalForm)
@@ -644,28 +632,30 @@ class Ui_SettingsPage(object):
         self.contextsCardLayout.addWidget(self.contextsHint)
 
         self.contextsTable = QTableWidget(self.contextsCard)
-        if (self.contextsTable.columnCount() < 3):
-            self.contextsTable.setColumnCount(3)
+        if (self.contextsTable.columnCount() < 4):
+            self.contextsTable.setColumnCount(4)
         __qtablewidgetitem4 = QTableWidgetItem()
         self.contextsTable.setHorizontalHeaderItem(0, __qtablewidgetitem4)
         __qtablewidgetitem5 = QTableWidgetItem()
         self.contextsTable.setHorizontalHeaderItem(1, __qtablewidgetitem5)
         __qtablewidgetitem6 = QTableWidgetItem()
         self.contextsTable.setHorizontalHeaderItem(2, __qtablewidgetitem6)
+        __qtablewidgetitem7 = QTableWidgetItem()
+        self.contextsTable.setHorizontalHeaderItem(3, __qtablewidgetitem7)
         if (self.contextsTable.rowCount() < 2):
             self.contextsTable.setRowCount(2)
-        __qtablewidgetitem7 = QTableWidgetItem()
-        __qtablewidgetitem7.setText(u"prod-eks")
-        self.contextsTable.setItem(0, 0, __qtablewidgetitem7)
         __qtablewidgetitem8 = QTableWidgetItem()
-        __qtablewidgetitem8.setText(u"Production")
-        self.contextsTable.setItem(0, 1, __qtablewidgetitem8)
+        __qtablewidgetitem8.setText(u"prod-eks")
+        self.contextsTable.setItem(0, 0, __qtablewidgetitem8)
         __qtablewidgetitem9 = QTableWidgetItem()
-        __qtablewidgetitem9.setText(u"staging-eks")
-        self.contextsTable.setItem(1, 0, __qtablewidgetitem9)
+        __qtablewidgetitem9.setText(u"Production")
+        self.contextsTable.setItem(0, 1, __qtablewidgetitem9)
         __qtablewidgetitem10 = QTableWidgetItem()
-        __qtablewidgetitem10.setText(u"Staging")
-        self.contextsTable.setItem(1, 1, __qtablewidgetitem10)
+        __qtablewidgetitem10.setText(u"staging-eks")
+        self.contextsTable.setItem(1, 0, __qtablewidgetitem10)
+        __qtablewidgetitem11 = QTableWidgetItem()
+        __qtablewidgetitem11.setText(u"Staging")
+        self.contextsTable.setItem(1, 1, __qtablewidgetitem11)
         self.contextsTable.setObjectName(u"contextsTable")
         self.contextsTable.setMinimumSize(QSize(0, 260))
         self.contextsTable.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -707,11 +697,6 @@ class Ui_SettingsPage(object):
         self.languageLabel.setText(QCoreApplication.translate("SettingsPage", u"Language", None))
 
         self.timezoneLabel.setText(QCoreApplication.translate("SettingsPage", u"Time zone", None))
-        self.defaultNamespaceLabel.setText(QCoreApplication.translate("SettingsPage", u"Default namespace", None))
-#if QT_CONFIG(tooltip)
-        self.defaultNamespaceEdit.setToolTip(QCoreApplication.translate("SettingsPage", u"The namespace each context opens on. Leave empty to show all of them.", None))
-#endif // QT_CONFIG(tooltip)
-        self.defaultNamespaceEdit.setPlaceholderText(QCoreApplication.translate("SettingsPage", u"All namespaces", None))
         self.terminalLabel.setText(QCoreApplication.translate("SettingsPage", u"Terminal", None))
 #if QT_CONFIG(tooltip)
         self.terminalCombo.setToolTip(QCoreApplication.translate("SettingsPage", u"The terminal that opens for a shell in a Pod, a port-forward or a sign-in that asks for keys. Automatic uses the first one the computer has.", None))
@@ -801,7 +786,9 @@ class Ui_SettingsPage(object):
         ___qtablewidgetitem5 = self.contextsTable.horizontalHeaderItem(1)
         ___qtablewidgetitem5.setText(QCoreApplication.translate("SettingsPage", u"DISPLAY NAME", None))
         ___qtablewidgetitem6 = self.contextsTable.horizontalHeaderItem(2)
-        ___qtablewidgetitem6.setText(QCoreApplication.translate("SettingsPage", u"CONNECTED", None))
+        ___qtablewidgetitem6.setText(QCoreApplication.translate("SettingsPage", u"DEFAULT NAMESPACE", None))
+        ___qtablewidgetitem7 = self.contextsTable.horizontalHeaderItem(3)
+        ___qtablewidgetitem7.setText(QCoreApplication.translate("SettingsPage", u"CONNECTED", None))
 
         __sortingEnabled = self.contextsTable.isSortingEnabled()
         self.contextsTable.setSortingEnabled(False)

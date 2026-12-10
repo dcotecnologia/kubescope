@@ -1854,7 +1854,7 @@ class WorkloadWindow(QMainWindow):
 
     def _connected_box(self, row: int) -> QCheckBox:
         """The checkbox that says whether the context of a row is connected."""
-        holder = self.settings_ui.contextsTable.cellWidget(row, 2)
+        holder = self.settings_ui.contextsTable.cellWidget(row, 3)
         assert holder is not None
         return cast(QCheckBox, holder.findChild(QCheckBox))
 
@@ -4348,19 +4348,10 @@ class WorkloadWindow(QMainWindow):
         if self._view == "pods":
             self._render_pods()
 
-    def _fill_default_namespaces(self) -> None:
-        """The saved default namespace, typed freely; the namespaces of the
-        cluster on screen are offered as the person types."""
-        edit = self.settings_ui.defaultNamespaceEdit
-        edit.setText(self.settings.default_namespace)
-        completer = QCompleter(sorted(self._namespaces), edit)
-        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseSensitive)
-        edit.setCompleter(completer)
-
     def _select_default_namespace(self) -> None:
         """Start on the namespace chosen in Settings; the list is still to be
         loaded, so it is added until the cluster names its own."""
-        default = self.settings.default_namespace
+        default = self.settings.default_namespace(self._context())
         combo = self.namespace_combo
         combo.blockSignals(True)
         index = combo.findData(default) if default else 0
@@ -7188,6 +7179,7 @@ class WorkloadWindow(QMainWindow):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         for row, account in enumerate(accounts):
             table.setItem(row, 0, QTableWidgetItem(account.name))
             table.setItem(row, 1, QTableWidgetItem(self._account_detail(account)))
@@ -8005,7 +7997,6 @@ class WorkloadWindow(QMainWindow):
             self._call_extension(entry.extension, entry.panel.load)
         self._fill_theme_combo(self.settings.theme)
         self._fill_terminal_combo(self.settings.terminal)
-        self._fill_default_namespaces()
         form.rememberCheck.setChecked(self.settings.remember_last_context)
         form.debugCheck.setChecked(self.settings.debug_logging)
         form.updatesCheck.setChecked(self.settings.check_updates)
@@ -8033,6 +8024,7 @@ class WorkloadWindow(QMainWindow):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(False)
         table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         disabled = self.settings.disabled_contexts
@@ -8043,6 +8035,9 @@ class WorkloadWindow(QMainWindow):
             table.setItem(row, 0, name_item)
             alias = aliases.get(context, default_context_name(context))
             table.setItem(row, 1, QTableWidgetItem(alias))
+            table.setItem(
+                row, 2, QTableWidgetItem(self.settings.default_namespace(context))
+            )
             box = QCheckBox()  # the app's own checkbox, not the one of the table
             box.setChecked(context not in disabled)
             holder = QWidget()
@@ -8050,7 +8045,7 @@ class WorkloadWindow(QMainWindow):
             holder_layout.setContentsMargins(0, 0, 0, 0)
             holder_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
             holder_layout.addWidget(box)
-            table.setCellWidget(row, 2, holder)
+            table.setCellWidget(row, 3, holder)
         table.resizeColumnToContents(0)  # a starting width; the user can drag it
         if self._contexts:
             form.contextsHint.setText(
@@ -8357,7 +8352,6 @@ class WorkloadWindow(QMainWindow):
         self.settings.shortcuts = keys
         self._apply_shortcuts()
         self._apply_cluster_settings()
-        self.settings.default_namespace = form.defaultNamespaceEdit.text().strip()
         table = form.contextsTable
         aliases = self.settings.context_aliases
         if self._contexts:
@@ -8370,6 +8364,20 @@ class WorkloadWindow(QMainWindow):
                 c: a for c, a in edited.items() if a != default_context_name(c)
             }
             self.settings.set_context_aliases({**kept, **given})
+            namespaces = {
+                context: self._cell_text(table.item(row, 2)).strip()
+                for row, context in enumerate(self._contexts)
+            }
+            self.settings.set_default_namespaces(
+                {
+                    **{
+                        c: n
+                        for c, n in self.settings.context_namespaces.items()
+                        if c not in namespaces
+                    },
+                    **namespaces,
+                }
+            )
             off = {
                 context
                 for row, context in enumerate(self._contexts)

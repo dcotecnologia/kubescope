@@ -1033,7 +1033,7 @@ def test_a_context_that_is_not_connected_is_left_out_of_the_list_at_the_top(
 
     window, path, _ = _connections_window(monkeypatch, tmp_path, {"gone"})
     table = window.settings_ui.contextsTable
-    assert table.columnCount() == 3
+    assert table.columnCount() == 4
     assert [window._connected_box(row).isChecked() for row in range(3)] == [True] * 3
     assert _listed(window) == ["a", "b", "c"]
 

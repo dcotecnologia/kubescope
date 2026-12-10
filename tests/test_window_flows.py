@@ -27,7 +27,6 @@ from PySide6.QtCore import (
     QPoint,
     QPointF,
     QRect,
-    QStringListModel,
     Qt,
     Signal,
 )
@@ -2316,14 +2315,14 @@ def test_lists_show_the_last_answer_for_the_context_and_namespace(monkeypatch) -
 
 def test_contexts_open_on_the_default_namespace(monkeypatch) -> None:
     window = _two_context_window(monkeypatch)
-    window.settings.default_namespace = "team-a"
+    window.settings.set_default_namespaces({"b": "team-a"})
 
     window.context_combo.setCurrentIndex(1)  # a context change applies it
     assert window.namespace_combo.currentData() == "team-a"
     window._select_default_namespace()  # already there: the same item is kept
     assert window.namespace_combo.count() == 2
 
-    window.settings.default_namespace = ""
+    window.settings.set_default_namespaces({})
     window._select_default_namespace()
     assert window.namespace_combo.currentData() == ""
     window.close()
@@ -2331,7 +2330,7 @@ def test_contexts_open_on_the_default_namespace(monkeypatch) -> None:
 
 def test_a_default_namespace_the_cluster_lacks_falls_back_to_all(monkeypatch) -> None:
     window = _two_context_window(monkeypatch)
-    window.settings.default_namespace = "gone"
+    window.settings.set_default_namespaces({window._context(): "gone"})
     window._select_default_namespace()
     started = []
     monkeypatch.setattr(window._list_timer, "start", lambda: started.append(True))
@@ -2344,31 +2343,25 @@ def test_a_default_namespace_the_cluster_lacks_falls_back_to_all(monkeypatch) ->
     window.close()
 
 
-def test_the_default_namespace_is_typed_with_the_clusters_namespaces_offered(
-    monkeypatch,
-) -> None:
-    window = _ready_window(monkeypatch)
+def test_the_default_namespace_is_edited_per_context(monkeypatch) -> None:
+    window = _two_context_window(monkeypatch)
     monkeypatch.setattr(window, "_save_settings", lambda: None)
-    window._namespaces = ["ops", "dev"]
+    window._contexts = ["a", "b"]
     window._load_settings_form()
-    edit = window.settings_ui.defaultNamespaceEdit
-    assert edit.text() == "" and edit.placeholderText() == "All namespaces"
-    assert cast(QStringListModel, present(edit.completer()).model()).stringList() == [
-        "dev",
-        "ops",
-    ]
+    table = window.settings_ui.contextsTable
+    contexts = list(window._contexts)
+    assert present(table.item(0, 2)).text() == ""
 
-    edit.setText(" ops ")  # a name that no cluster lists is accepted too
+    present(table.item(1, 2)).setText(" ops ")
     window._save_preferences()
-    assert window.settings.default_namespace == "ops"
+    assert window.settings.default_namespace(contexts[1]) == "ops"
+    assert window.settings.default_namespace(contexts[0]) == ""
 
-    window._namespaces = ["other"]
     window._load_settings_form()
-    assert edit.text() == "ops"  # the saved one stays, whatever the cluster has
-
-    edit.setText("")
+    assert present(table.item(1, 2)).text() == "ops"
+    present(table.item(1, 2)).setText("")
     window._save_preferences()
-    assert window.settings.default_namespace == ""
+    assert window.settings.default_namespace(contexts[1]) == ""
     window.close()
 
 

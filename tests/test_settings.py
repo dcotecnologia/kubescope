@@ -106,22 +106,24 @@ def test_theme_defaults_to_dark_and_keeps_any_theme_id(tmp_path) -> None:
     assert Settings(path).theme == "dark"
 
 
-def test_default_namespace_is_validated_and_persists(tmp_path) -> None:
+def test_default_namespace_is_per_context_validated_and_persists(tmp_path) -> None:
     path = tmp_path / "settings.json"
     settings = Settings(path)
-    assert settings.default_namespace == ""  # all namespaces
+    assert settings.default_namespace("a") == ""  # all namespaces
 
-    settings.default_namespace = "kube-system"
+    settings.set_default_namespaces({"a": "kube-system", "b": "Not Valid!", "c": ""})
     settings.save()
-    assert Settings(path).default_namespace == "kube-system"
+    reloaded = Settings(path)
+    assert reloaded.default_namespace("a") == "kube-system"
+    assert reloaded.default_namespace("b") == reloaded.default_namespace("c") == ""
 
-    settings.default_namespace = "Not Valid!"
-    assert settings.default_namespace == ""
-
-    path.write_text(json.dumps({"default_namespace": "-bad-"}), encoding="utf-8")
-    assert Settings(path).default_namespace == ""
-    path.write_text(json.dumps({"default_namespace": 7}), encoding="utf-8")
-    assert Settings(path).default_namespace == ""
+    path.write_text(
+        json.dumps({"context_namespaces": {"a": "-bad-", "b": 7, "c": "ok"}}),
+        encoding="utf-8",
+    )
+    assert Settings(path).context_namespaces == {"c": "ok"}
+    path.write_text(json.dumps({"context_namespaces": 7}), encoding="utf-8")
+    assert Settings(path).context_namespaces == {}
 
 
 def test_namespace_names_follow_the_kubernetes_rule() -> None:

@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- The default namespace is now chosen for each context, in the table of contexts in Settings, instead of one for all of them; the one saved before is not carried over by @danilogco
 - A message of a problem with several lines or a long one (such as the conflicts of an apply) now shows a short line, with the whole text one click away under **Show Details** by @danilogco
 
 ## [2.13.0] - 2026-12-01
