@@ -1,0 +1,21 @@
+# The test runner (cargo-nextest), as pytest with xdist and sugar was for the Python
+# code: every test in a process of its own, in parallel, with a clear report.
+
+[profile.default]
+# show every failure at the end, and not only the first one
+fail-fast = false
+status-level = "pass"
+final-status-level = "slow"
+# a test that takes this long is marked slow; one that takes much longer is killed
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+[profile.ci]
+# in CI a failing test is a failure, with no second chance
+retries = 0
+fail-fast = false
+status-level = "fail"
+final-status-level = "fail"
+slow-timeout = { period = "60s", terminate-after = 4 }
+
+[profile.ci.junit]
+path = "junit.xml"

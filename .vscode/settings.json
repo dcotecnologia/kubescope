@@ -22,7 +22,8 @@
         "**/.venv/**": true,
         "**/build/**": true,
         "**/dist/**": true,
-        "**/vendor/**": true
+        "**/vendor/**": true,
+        "**/target/**": true
     },
     "python.analysis.exclude": [
         "**/.venv",
@@ -45,6 +46,20 @@
         "**/build": true,
         "**/dist": true,
         "**/vendor": true,
-        "uv.lock": true
-    }
+        "uv.lock": true,
+        "**/target": true,
+        "Cargo.lock": true
+    },
+    "[rust]": {
+        "editor.defaultFormatter": "rust-lang.rust-analyzer",
+        "editor.formatOnSave": true,
+        "editor.rulers": [
+            100
+        ]
+    },
+    "[toml]": {
+        "editor.defaultFormatter": "tamasfe.even-better-toml"
+    },
+    "rust-analyzer.check.command": "clippy",
+    "rust-analyzer.check.allTargets": true
 }

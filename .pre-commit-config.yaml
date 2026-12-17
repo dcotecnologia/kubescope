@@ -92,6 +92,18 @@ repos:
 
   - repo: local
     hooks:
+      - id: cargo-fmt
+        name: format the Rust code with rustfmt
+        entry: cargo fmt --all -- --check
+        language: system
+        types: [rust]
+        pass_filenames: false
+      - id: cargo-clippy
+        name: lint the Rust code with clippy
+        entry: cargo clippy --workspace --all-targets -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
       - id: pyright
         name: check the types like Pylance does
         entry: uv run --frozen --extra dev pyright

@@ -6,8 +6,11 @@ description = "Runs Kubescope Next and restarts it whenever its source changes"
 license = "MIT"
 publish = false
 
+[lints]
+workspace = true
+
 [dependencies]
-kubescope-core = { path = "../../src/kubescope/core" }
+kubescope-core = { version = "3.0.0", path = "../../src/kubescope/core" }
 
 [dev-dependencies]
 tempfile = "3"

@@ -28,7 +28,7 @@ and nothing in the app uses it yet. On this branch the app is called Kubescope N
 installed beside the Python app without touching its settings. It needs the Rust toolchain
 ([rustup](https://rustup.rs)); `make setup` does not install it. The Python
 `Makefile` of this branch has only Rust targets: `make build`, `make dev`, `make lint`,
-`make format`, `make test` and `make clean`. `docker compose run --rm build` runs `make lint`, `make test` and
+`make format`, `make test`, `make coverage`, `make deny`, `make setup` and `make clean`. `docker compose run --rm build` runs `make lint`, `make test` and
 `make build` in a clean Ubuntu 22.04, with nothing installed on your computer but
 Docker. The Python targets above (`run`,
 `dev`, `ui`, `i18n`, the packaging ones) are not in it.
@@ -57,8 +57,11 @@ Components guide of the SDK; add what is missing there, with its test.
 
 ```bash
 make dev      # run the app, link the extensions of the folders next to this one, restart on every change
-make lint     # rustfmt in check mode and clippy, warnings are errors
-make test     # the tests of the Rust port, against a fake cluster
+make setup    # the Rust components and cargo-nextest, cargo-llvm-cov and cargo-deny
+make lint     # rustfmt in check mode, clippy and rustdoc, warnings are errors
+make test     # nextest on the tests of the Rust port, then the doc tests (ARGS=name runs one)
+make coverage # the tests under llvm-cov, fails under COVERAGE_MIN percent of the lines
+make deny     # cargo-deny: advisories, licenses and where the code comes from
 make test-serial   # the same in one process, slower: the reference when a test fails only in parallel
 make ui       # leaves no diff in src/kubescope/ui
 make i18n     # leaves no untranslated texts in src/kubescope/languages

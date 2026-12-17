@@ -9,8 +9,11 @@ description = "Kubernetes core of kubescope"
 name = "kubescope-next"
 path = "src/main.rs"
 
+[lints]
+workspace = true
+
 [dependencies]
-kubescope-sdk = { git = "https://github.com/dcotecnologia/kubescope-sdk", branch = "feat/rust-core" }
+kubescope-sdk = { version = "2.0.0", git = "https://github.com/dcotecnologia/kubescope-sdk", branch = "feat/rust-core" }
 chrono-tz = "0.10"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
@@ -25,7 +28,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 serde = "1"
 toml = "0.8"
 libloading = "0.8"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
 clap = { version = "4", features = ["derive"] }
 shlex = "1"

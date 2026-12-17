@@ -1,0 +1,41 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "make build",
+            "type": "shell",
+            "command": "make build",
+            "problemMatcher": [
+                "$rustc"
+            ],
+            "group": "build"
+        },
+        {
+            "label": "make dev",
+            "type": "shell",
+            "command": "make dev",
+            "problemMatcher": [
+                "$rustc"
+            ],
+            "group": "none"
+        },
+        {
+            "label": "make lint",
+            "type": "shell",
+            "command": "make lint",
+            "problemMatcher": [
+                "$rustc"
+            ],
+            "group": "none"
+        },
+        {
+            "label": "make test",
+            "type": "shell",
+            "command": "make test",
+            "problemMatcher": [
+                "$rustc"
+            ],
+            "group": "test"
+        }
+    ]
+}

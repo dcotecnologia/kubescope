@@ -70,6 +70,13 @@
       "editor.insertSpaces": true,
       "editor.tabSize": 4,
     },
+    "[rust]": {
+      "editor.defaultFormatter": "rust-lang.rust-analyzer",
+      "editor.formatOnSave": true,
+      "editor.insertSpaces": true,
+      "editor.rulers": [100],
+      "editor.tabSize": 4,
+    },
     "[shellscript]": {
       "editor.defaultFormatter": "mkhl.shfmt",
     },
@@ -142,6 +149,18 @@
     "ruff.format.enable": true,
     "ruff.lint.enable": true,
 
+    // ── Rust ──────────────────────────────────────────────────────────────
+    // Each repository is a Cargo workspace of its own; rust-analyzer finds them by
+    // their Cargo.toml. It checks with clippy, as `make lint` does, and builds in a
+    // folder of its own so that it does not wait for a `cargo` of the terminal.
+    "rust-analyzer.cargo.targetDir": true,
+    "rust-analyzer.check.allTargets": true,
+    "rust-analyzer.check.command": "clippy",
+    "rust-analyzer.completion.autoimport.enable": true,
+    "rust-analyzer.imports.granularity.group": "module",
+    "rust-analyzer.imports.prefix": "self",
+    "evenBetterToml.formatter.reorderKeys": false,
+
     // ── Shell / Make ──────────────────────────────────────────────────────
     "makefile.configureOnOpen": false,
     "shellcheck.customArgs": ["--severity=warning", "--external-sources"],
@@ -175,6 +194,7 @@
       "**/coverage/**": true,
       "**/dist/**": true,
       "**/node_modules/**": true,
+      "**/target/**": true,
       "**/vendor/**": true,
     },
     // ripgrep must never follow a link: one that points at "/" (as the Z: drive
@@ -188,11 +208,13 @@
       "**/.venv": true,
       "**/bower_components": true,
       "**/build": true,
+      "**/Cargo.lock": true,
       "**/bun.lock": true,
       "**/coverage": true,
       "**/coverage.xml": true,
       "**/dist": true,
       "**/node_modules": true,
+      "**/target": true,
       "**/uv.lock": true,
       "**/vendor": true,
       "**/venv": true,
@@ -243,10 +265,13 @@
       "mkhl.shfmt",
       "ms-python.debugpy",
       "ms-python.vscode-pylance",
+      "fill-labs.dependi",
       "ms-vscode.makefile-tools",
+      "rust-lang.rust-analyzer",
       "tamasfe.even-better-toml",
       "timonwong.shellcheck",
       "unjinjang.rest-api-client",
+      "vadimcn.vscode-lldb",
       "vue.volar",
     ],
   },

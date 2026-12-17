@@ -1,6 +1,40 @@
 {
     "configurations": [
         {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Kubescope Next",
+            "cargo": {
+                "args": [
+                    "build",
+                    "-p",
+                    "kubescope-core",
+                    "--bin",
+                    "kubescope-next"
+                ],
+                "filter": {
+                    "name": "kubescope-next",
+                    "kind": "bin"
+                }
+            },
+            "args": [],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Unit tests",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--no-run",
+                    "--workspace"
+                ]
+            },
+            "args": [],
+            "cwd": "${workspaceFolder}"
+        },
+        {
             "cwd": "${workspaceFolder}",
             "justMyCode": true,
             "linux": {

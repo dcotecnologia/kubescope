@@ -20,6 +20,10 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
         | sh -s -- -y --profile minimal --default-toolchain stable -c rustfmt -c clippy \
     && chmod -R a+rX /opt/rustup /opt/cargo
 
+# the test runner, from its prebuilt binary: building it would take minutes
+RUN curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C /opt/cargo/bin \
+    && chmod a+rx /opt/cargo/bin/cargo-nextest
+
 # the named volumes of the compose file copy these folders (and their rights) the first
 # time, so the user that runs the build, not root, can write in them
 RUN mkdir -p /tmp/home /tmp/cargo-cache /tmp/target \

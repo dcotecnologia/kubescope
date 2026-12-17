@@ -71,7 +71,9 @@ pub fn extract(data: &[u8], destination: &Path) -> Result<(), ArchiveError> {
         let mut entry = archive
             .by_index(index)
             .map_err(|e| ArchiveError(e.to_string()))?;
-        let name = entry.name().to_string();
+        let Ok(name) = entry.name().map(|name| name.to_string()) else {
+            return refuse("It has a file with a name that is not valid");
+        };
         if unsafe_name(&name) {
             return refuse(format!("It has a file with an unsafe name: {name:?}"));
         }

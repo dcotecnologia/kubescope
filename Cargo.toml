@@ -1,3 +1,19 @@
 [workspace]
 resolver = "2"
-members = ["src/kubescope/core"]
+members = ["src/kubescope/core", "tools/dev"]
+
+# The lint rules of every crate: what ruff (E, F, W, I, B, UP, SIM) and pyright were for
+# the Python code. `make lint` makes every warning an error.
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+# correctness, suspicious, style, complexity and perf: the default groups
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+undocumented_unsafe_blocks = "warn"
+exit = "warn"
+mem_forget = "warn"

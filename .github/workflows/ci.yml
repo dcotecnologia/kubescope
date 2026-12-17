@@ -70,5 +70,27 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # the test runner: every test in a process of its own, in parallel
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+
       - name: Run tests
-        run: make test
+        run: make test PROFILE=ci
+
+  audit:
+    name: Dependencies
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
+      # known vulnerabilities, licenses and where the dependencies come from
+      - name: Check the dependencies
+        run: make deny
