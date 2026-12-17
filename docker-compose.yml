@@ -1,23 +1,26 @@
-# Builds the Linux packages without installing anything on your computer but Docker:
-#   make docker-build        (or: docker compose run --rm linux-packages)
-# The .deb and the AppImage land in ./dist, owned by your user.
+# Lints, tests and builds the Rust workspace without installing anything on your
+# computer but Docker:
+#   docker compose run --rm build
+# The build stays in the `target` volume of Docker, so it never mixes with the
+# ./target of your computer.
 services:
-  linux-packages:
+  build:
     build:
       context: .
       target: linux
     image: kubescope-build:ubuntu-22.04
-    # your own user, so the files in dist/ are not owned by root
+    # your own user, so the files that the build writes are not owned by root
     user: "${UID:-1000}:${GID:-1000}"
     environment:
       HOME: /tmp/home
-      UV_CACHE_DIR: /tmp/uv-cache
+      # the build does not touch the ./target of your computer
+      CARGO_TARGET_DIR: /tmp/target
     working_dir: /work
     volumes:
       - .:/work
-      - uv-cache:/tmp/uv-cache
-      - venv:/opt/venv
+      - cargo-cache:/tmp/cargo-cache
+      - target:/tmp/target
 
 volumes:
-  uv-cache:
-  venv:
+  cargo-cache:
+  target:

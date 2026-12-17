@@ -1,16 +1,13 @@
 name: Release
 
-# Builds the installable packages. Run it by hand ("Run workflow") to get the
-# files as artifacts, or push a tag like v0.1.0 to also publish a GitHub release.
-# The snap is sent to the Snap Store by the Snap Store workflow, after a tag release.
+# Builds the Rust workspace in release mode on every platform. Run it by hand
+# ("Run workflow"), or push a tag like v0.1.0 to also publish a GitHub release.
+# The installable packages (.deb, .rpm, Arch, AppImage, snap, Windows installer,
+# macOS app) come back when the Rust port has the application binary they wrap:
+# until then the release has the notes of the changelog and no files, and the
+# Snap Store workflow, which sends the snap of this one, has nothing to send.
 on:
   workflow_dispatch:
-    inputs:
-      target:
-        description: Which packages to build
-        type: choice
-        options: [all, linux, windows, macos]
-        default: all
   push:
     tags: ["v*"]
 
@@ -18,175 +15,41 @@ permissions:
   contents: read
 
 jobs:
-  linux:
-    name: Linux (.deb, .rpm, Arch, AppImage and snap)
-    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'linux'
-    # the oldest runner keeps the glibc requirement low, so more distros work
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install Qt runtime libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0 zsync
-
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.15"
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --extra dev --extra build --frozen
-
-      - name: Copy the changelog into the package
-        run: uv run python tools/sync_changelog.py
-
-      - name: Fetch the Qt XCB library
-        run: |
-          uv run python tools/fetch_linux_qt_libs.py
-
-      - name: Build the bundle
-        run: uv run pyinstaller --noconfirm KubeScope.spec
-        env:
-          QT_QPA_PLATFORM: offscreen
-
-      - name: Build the .deb
-        run: uv run python tools/build_deb.py
-        env:
-          QT_QPA_PLATFORM: offscreen
-
-      - name: Install rpmbuild and zstd
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm zstd
-
-      - name: Build the .rpm
-        run: uv run python tools/build_rpm.py
-        env:
-          QT_QPA_PLATFORM: offscreen
-
-      - name: Build the Arch Linux package
-        run: uv run python tools/build_arch.py
-        env:
-          QT_QPA_PLATFORM: offscreen
-
-      - name: Build the AppImage
-        run: uv run python tools/build_appimage.py
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux-packages
-          path: |
-            dist/*.deb
-            dist/*.rpm
-            dist/*.pkg.tar.zst
-            dist/*.AppImage
-            dist/*.AppImage.zsync
-          if-no-files-found: error
-
-      # snapcraft packs the same bundle in a clean Ubuntu 24.04 (core24) container
-      - name: Lay out the snap
-        run: uv run python tools/build_snap.py --stage
-
-      - name: Build the snap
-        uses: snapcore/action-build@v1
-        with:
-          path: build/snap
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: snap-package
-          path: build/snap/*.snap
-          if-no-files-found: error
-
-  windows:
-    name: Windows (installer and portable zip)
-    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'windows'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.15"
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --extra dev --extra build --frozen
-
-      - name: Copy the changelog into the package
-        run: uv run python tools/sync_changelog.py
-
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
-
-      - name: Build the installer and the portable zip
-        run: uv run python tools/build_windows.py
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows-packages
-          path: |
-            dist/*.zip
-            dist/*-setup.exe
-          if-no-files-found: error
-
-  macos:
-    name: macOS ${{ matrix.arch }} (.app in a zip)
-    if: github.event_name != 'workflow_dispatch' || inputs.target == 'all' || inputs.target == 'macos'
+  build:
+    name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          # the oldest Linux runner keeps the glibc requirement low, so more distros work
+          - {name: Linux, runner: ubuntu-22.04}
+          - {name: Windows, runner: windows-latest}
           # a build runs only on the CPU of its runner: Apple silicon and Intel
-          - {runner: macos-15, arch: arm64}
-          - {runner: macos-15-intel, arch: x86_64}
+          - {name: macOS arm64, runner: macos-15}
+          - {name: macOS x86_64, runner: macos-15-intel}
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.15"
-          enable-cache: true
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies
-        run: uv sync --extra dev --extra build --frozen
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Copy the changelog into the package
-        run: uv run python tools/sync_changelog.py
+      - name: Build
+        run: make build
 
-      - name: Build the app
-        run: uv run pyinstaller --noconfirm KubeScope.spec
-        env:
-          QT_QPA_PLATFORM: offscreen
-
-      # ditto keeps the symlinks and permissions inside the .app, which zip may break
-      - name: Zip the app
-        run: |
-          VERSION=$(uv run python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
-          ditto -c -k --sequesterRsrc --keepParent dist/KubeScope.app "dist/KubeScope-${VERSION}-macos-${{ matrix.arch }}.zip"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-packages-${{ matrix.arch }}
-          path: dist/*-macos-${{ matrix.arch }}.zip
-          if-no-files-found: error
+      - name: Test
+        run: make test
 
   publish:
     name: Publish GitHub release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, macos]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
-        with:
-          path: packages
-          merge-multiple: true
 
       # the version of the release is the one of the tag, written as the changelog does
       - name: Get the version of the release
@@ -205,7 +68,6 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
-          files: packages/*
           body_path: ${{ steps.changelog_reader.outputs.changes_file }}
           # v1.3.0-rc1 is a pre-release: GitHub does not make it the latest release
           prerelease: ${{ contains(github.ref_name, '-') }}

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [python, actions]
+        language: [rust, actions]
     steps:
       - uses: actions/checkout@v7
 

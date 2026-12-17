@@ -26,7 +26,9 @@ The rewrite in Rust lives in `src/kubescope/core`, the first crate of the Cargo 
 and nothing in the app uses it yet. It needs the Rust toolchain
 ([rustup](https://rustup.rs)); `make setup` does not install it. The Python
 `Makefile` of this branch has only Rust targets: `make build`, `make lint`,
-`make format`, `make test` and `make clean`. The Python targets above (`run`,
+`make format`, `make test` and `make clean`. `docker compose run --rm build` runs `make lint`, `make test` and
+`make build` in a clean Ubuntu 22.04, with nothing installed on your computer but
+Docker. The Python targets above (`run`,
 `dev`, `ui`, `i18n`, the packaging ones) are not in it.
 
 ## Extensions

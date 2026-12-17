@@ -1,24 +1,29 @@
-# Builds the Linux packages (.deb and AppImage) in a clean Ubuntu 22.04, the same
-# base as the Release workflow: the oldest glibc keeps more distros working.
-# Use it through docker-compose.yml: `make docker-build`.
+# Builds and checks the Rust workspace in a clean Ubuntu 22.04, the same base as
+# the Release workflow: the oldest glibc keeps more distros working.
+# Use it through docker-compose.yml: `docker compose run --rm build`.
 FROM ubuntu:22.04 AS linux
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# dpkg-deb comes with dpkg; the rest are the Qt runtime libraries PyInstaller needs
+# a C toolchain to link, git and curl for rustup and for the dependencies
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl git binutils zsync \
-        libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0 \
+        ca-certificates curl git build-essential pkg-config \
     && apt-get clean
 
-# uv, which then fetches Python 3.15
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+# the Rust toolchain lives in /opt, outside the folders the compose file mounts, and
+# is readable by the user that runs the build, not root
+ENV RUSTUP_HOME=/opt/rustup \
+    CARGO_HOME=/opt/cargo \
+    PATH=/opt/cargo/bin:$PATH
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --profile minimal --default-toolchain stable -c rustfmt -c clippy \
+    && chmod -R a+rX /opt/rustup /opt/cargo
 
 # the named volumes of the compose file copy these folders (and their rights) the first
 # time, so the user that runs the build, not root, can write in them
-RUN mkdir -p /opt/venv /tmp/home /tmp/uv-cache \
-    && chmod 777 /opt/venv /tmp/home /tmp/uv-cache
+RUN mkdir -p /tmp/home /tmp/cargo-cache /tmp/target \
+    && chmod 777 /tmp/home /tmp/cargo-cache /tmp/target
 
 WORKDIR /work
 COPY docker/build.sh /usr/local/bin/kubescope-build
