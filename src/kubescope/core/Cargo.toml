@@ -5,6 +5,10 @@ edition = "2024"
 license = "MIT"
 description = "Kubernetes core of kubescope"
 
+[[bin]]
+name = "kubescope-next"
+path = "src/main.rs"
+
 [dependencies]
 kubescope-sdk = { git = "https://github.com/dcotecnologia/kubescope-sdk", branch = "feat/rust-core" }
 chrono-tz = "0.10"
@@ -28,7 +32,7 @@ shlex = "1"
 serde_yaml = "0.9"
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "process", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "process", "rt-multi-thread", "sync", "time"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

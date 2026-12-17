@@ -1,0 +1,13 @@
+[package]
+name = "kubescope-dev"
+version = "0.0.0"
+edition = "2024"
+description = "Runs Kubescope Next and restarts it whenever its source changes"
+license = "MIT"
+publish = false
+
+[dependencies]
+kubescope-core = { path = "../../src/kubescope/core" }
+
+[dev-dependencies]
+tempfile = "3"

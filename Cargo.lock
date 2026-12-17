@@ -1048,6 +1048,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kubescope-dev"
+version = "0.0.0"
+dependencies = [
+ "kubescope-core",
+ "tempfile",
+]
+
+[[package]]
 name = "kubescope-sdk"
 version = "2.0.0"
 source = "git+https://github.com/dcotecnologia/kubescope-sdk?branch=feat%2Frust-core#5db497b399545502165752bae28c3efda135046b"
