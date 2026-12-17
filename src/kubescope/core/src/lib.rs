@@ -9,6 +9,7 @@ pub mod cli_cluster;
 pub mod client;
 pub mod commands;
 pub mod config;
+pub mod crashreport;
 pub mod diagnostics;
 pub mod errors;
 pub mod forwards;
