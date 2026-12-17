@@ -1,6 +1,8 @@
 .DEFAULT_GOAL := help
 
-CARGO ?= cargo
+# rustup puts cargo in ~/.cargo/bin, which only shells opened after the install
+# have on the PATH; look there when it is not on it
+CARGO ?= $(or $(shell command -v cargo),$(HOME)/.cargo/bin/cargo)
 # the Rust port: a Cargo workspace
 RUST_MANIFEST := rust/Cargo.toml
 
