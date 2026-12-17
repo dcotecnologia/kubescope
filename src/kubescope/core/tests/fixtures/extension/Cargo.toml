@@ -1,0 +1,16 @@
+# Built by tests/loader.rs, against the same SDK as the app.
+[package]
+name = "acme-probe"
+version = "1.0.0"
+edition = "2024"
+
+[lib]
+name = "acme_probe"
+crate-type = ["cdylib"]
+
+[dependencies]
+kubescope-sdk = { git = "https://github.com/dcotecnologia/kubescope-sdk", branch = "feat/rust-core" }
+
+[dev-dependencies]
+
+[workspace]

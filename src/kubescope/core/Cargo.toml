@@ -20,6 +20,7 @@ kube = { version = "0.99", default-features = false, features = ["client", "conf
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 serde = "1"
 toml = "0.8"
+libloading = "0.8"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
 clap = { version = "4", features = ["derive"] }
