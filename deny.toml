@@ -8,8 +8,6 @@ all-features = true
 # a yanked version of a crate is a failure too
 yanked = "deny"
 ignore = [
-    # kube is built with rustls only: the openssl connector this is about is not compiled in
-    "RUSTSEC-2026-0600",
     # chrono and chrono-tz come in through kube and have no replacement to move to yet
     "RUSTSEC-2026-0543",
     "RUSTSEC-2026-0555",
