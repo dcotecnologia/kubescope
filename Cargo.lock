@@ -978,6 +978,7 @@ dependencies = [
  "http-body-util",
  "k8s-openapi",
  "kube",
+ "kubescope-sdk",
  "libc",
  "regex",
  "rustls",
@@ -991,6 +992,15 @@ dependencies = [
  "tokio",
  "toml",
  "ureq",
+]
+
+[[package]]
+name = "kubescope-sdk"
+version = "2.0.0"
+source = "git+https://github.com/dcotecnologia/kubescope-sdk?branch=feat%2Frust-core#b2ed582706c41c5ad9d318669319aa9802328eea"
+dependencies = [
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

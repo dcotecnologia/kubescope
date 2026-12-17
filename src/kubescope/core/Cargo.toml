@@ -6,6 +6,7 @@ license = "MIT"
 description = "Kubernetes core of kubescope"
 
 [dependencies]
+kubescope-sdk = { git = "https://github.com/dcotecnologia/kubescope-sdk", branch = "feat/rust-core" }
 chrono-tz = "0.10"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
