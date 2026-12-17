@@ -73,45 +73,7 @@ pub fn read_kubeconfig(paths: &[String]) -> Result<Kubeconfig, ClusterError> {
     Ok(merged)
 }
 
-/// The full path of a program found on `path_var`, like `which`.
-pub fn find_program_in(program: &str, path_var: &std::ffi::OsStr) -> Option<PathBuf> {
-    let extensions: Vec<String> = if cfg!(windows) {
-        let list = std::env::var("PATHEXT").unwrap_or_else(|_| ".EXE;.CMD;.BAT".into());
-        std::iter::once(String::new())
-            .chain(list.split(';').map(String::from))
-            .collect()
-    } else {
-        vec![String::new()]
-    };
-    for folder in std::env::split_paths(path_var) {
-        for extension in &extensions {
-            let candidate = folder.join(format!("{program}{extension}"));
-            if is_program(&candidate) {
-                return Some(candidate);
-            }
-        }
-    }
-    None
-}
-
-fn is_program(path: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        path.metadata()
-            .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    }
-    #[cfg(not(unix))]
-    {
-        path.is_file()
-    }
-}
-
-/// The full path of a program on the path of the system. (The Python also looks
-/// in the folders the Windows installers use; that is not ported.)
-pub fn find_program(program: &str) -> Option<PathBuf> {
-    find_program_in(program, &std::env::var_os("PATH")?)
-}
+pub use kubescope_sdk::programs::{find_program, find_program_in};
 
 /// The sign-in programs the contexts run (the `exec` entry of their user) that
 /// are not installed or not on the path. Only the name of the program is looked
