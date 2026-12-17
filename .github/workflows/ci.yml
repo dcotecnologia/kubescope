@@ -9,6 +9,8 @@ on:
       - "LICENSE"
       - ".github/workflows/pages.yml"
   pull_request:
+    # a draft is not tested: the run starts when it is marked ready for review
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "docs/**"
       - "README.md"
@@ -25,6 +27,7 @@ permissions:
 jobs:
   lint:
     name: Lint
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -76,6 +79,7 @@ jobs:
 
   test:
     name: Test (Python ${{ matrix.python-version }})
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
