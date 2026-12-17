@@ -1,0 +1,1194 @@
+{
+ "accounts": {
+  "aws_keys": [
+   {
+    "fields": {
+     "access_key_id": "A",
+     "profile": "",
+     "regions": "us-east-1"
+    },
+    "id": "aws-keys",
+    "name": "Keys",
+    "provider": "aws"
+   },
+   true
+  ],
+  "azure": {
+   "has_keys": true,
+   "saved": {
+    "fields": {
+     "client_id": "c",
+     "subscription_id": "sub",
+     "tenant_id": "t"
+    },
+    "id": "azure-1",
+    "name": "Az",
+    "provider": "azure"
+   },
+   "values_of": {
+    "client_id": "c",
+    "client_secret": "s",
+    "subscription_id": "sub",
+    "tenant_id": "t"
+   }
+  },
+  "azure_update": {
+   "fields": {
+    "client_id": "c2",
+    "subscription_id": "s2",
+    "tenant_id": "t2"
+   },
+   "id": "azure-1",
+   "name": "Az",
+   "provider": "azure"
+  },
+  "azure_update_keys": [
+   false,
+   {
+    "client_id": "c2",
+    "client_secret": "",
+    "subscription_id": "s2",
+    "tenant_id": "t2"
+   }
+  ],
+  "by_provider": {
+   "aws": [
+    "aws-1"
+   ],
+   "azure": [],
+   "gcp": [
+    "gcp-1"
+   ]
+  },
+  "exec_environment": {
+   "known": {
+    "A": "1",
+    "AWS_ACCESS_KEY_ID": "A",
+    "AWS_DEFAULT_REGION": "us-east-1",
+    "AWS_SECRET_ACCESS_KEY": "S",
+    "KUBESCOPE_ACCOUNT": "aws-keys"
+   },
+   "nokeys": {
+    "KUBESCOPE_ACCOUNT": "azure-1"
+   },
+   "none": null,
+   "other": {
+    "A": "1"
+   },
+   "unknown": {
+    "KUBESCOPE_ACCOUNT": "nope"
+   }
+  },
+  "has_keys": {
+   "aws-profile": true,
+   "gcp-after": true,
+   "gcp-before": true
+  },
+  "loaded": [
+   "aws-1",
+   "gcp-1"
+  ],
+  "sso_accounts_used": null
+ },
+ "after_remove": {
+  "accounts": [],
+  "dir": false,
+  "files": []
+ },
+ "expired": {
+  "": true,
+  "  2999-01-01": true,
+  "1999-12-31T23:59:59+0100": true,
+  "2000-01-01T00:00:00+00:00": true,
+  "2000-01-01T00:00:00-23:59": true,
+  "2000-01-01T00:00:00UTC": true,
+  "2999-01-01": false,
+  "2999-01-01 00:00:00+02:00": false,
+  "2999-01-01T00:00": false,
+  "2999-01-01T00:00:00": false,
+  "2999-01-01T00:00:00+0000": false,
+  "2999-01-01T00:00:00,5Z": false,
+  "2999-01-01T00:00:00-05:00": false,
+  "2999-01-01T00:00:00.1234567Z": false,
+  "2999-01-01T00:00:00.123456Z": false,
+  "2999-01-01T00:00:00.5Z": false,
+  "2999-01-01T00:00:00Z": false,
+  "2999-01-01T10": false,
+  "2999-01-01T24:00:00": false,
+  "2999-02-30": true,
+  "2999-13-01": true,
+  "29991231T000000Z": false,
+  "<none>": true,
+  "<number>": true,
+  "garbage": true
+ },
+ "flows": {
+  "aws-boom": {
+   "discover_calls": [
+    [
+     "aws",
+     "eks",
+     "list-clusters",
+     "--region",
+     "boom",
+     "--output",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=dev",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=boom",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ]
+   ],
+   "error": "An error occurred: Bearer [redacted] bad"
+  },
+  "aws-empty-list": {
+   "discover_calls": [
+    [
+     "aws",
+     "eks",
+     "list-clusters",
+     "--region",
+     "empty",
+     "--output",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=dev",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=empty",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ]
+   ],
+   "found": []
+  },
+  "aws-keys": {
+   "discover_calls": [
+    [
+     "aws",
+     "eks",
+     "list-clusters",
+     "--region",
+     "us-west-2",
+     "--output",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=AKIA1",
+     "AWS_SECRET_ACCESS_KEY=s3",
+     "AWS_DEFAULT_REGION=us-west-2",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ],
+    [
+     "aws",
+     "eks",
+     "list-clusters",
+     "--region",
+     "eu-west-1",
+     "--output",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=AKIA1",
+     "AWS_SECRET_ACCESS_KEY=s3",
+     "AWS_DEFAULT_REGION=us-west-2",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ]
+   ],
+   "found": [
+    [
+     "aws",
+     "w1",
+     "us-west-2",
+     "",
+     "w1.us-west-2"
+    ],
+    [
+     "aws",
+     "w2",
+     "us-west-2",
+     "",
+     "w2.us-west-2"
+    ],
+    [
+     "aws",
+     "e1",
+     "eu-west-1",
+     "",
+     "e1.eu-west-1"
+    ],
+    [
+     "aws",
+     "7",
+     "eu-west-1",
+     "",
+     "7.eu-west-1"
+    ]
+   ],
+   "kubeconfig": {
+    "apiVersion": "v1",
+    "clusters": [
+     {
+      "cluster": {
+       "server": "https://c1"
+      },
+      "name": "c1"
+     }
+    ],
+    "kind": "Config",
+    "users": [
+     {
+      "name": "u1",
+      "user": {
+       "exec": {
+        "apiVersion": "client.authentication.k8s.io/v1beta1",
+        "command": "aws",
+        "env": [
+         {
+          "name": "KEEP",
+          "value": "1"
+         },
+         {
+          "name": "KUBESCOPE_ACCOUNT",
+          "value": "f-aws"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "u2",
+      "user": {
+       "token": "abc"
+      }
+     },
+     {
+      "name": "u3"
+     }
+    ]
+   },
+   "plug_calls": [
+    [
+     "aws",
+     "eks",
+     "update-kubeconfig",
+     "--name",
+     "w1",
+     "--region",
+     "us-west-2",
+     "--kubeconfig",
+     "<work>/config/integrations/f-aws/kubeconfig",
+     "--alias",
+     "w1.us-west-2"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=AKIA1",
+     "AWS_SECRET_ACCESS_KEY=s3",
+     "AWS_DEFAULT_REGION=us-west-2",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-aws/kubeconfig"
+    ],
+    [
+     "aws",
+     "eks",
+     "update-kubeconfig",
+     "--name",
+     "w2",
+     "--region",
+     "us-west-2",
+     "--kubeconfig",
+     "<work>/config/integrations/f-aws/kubeconfig",
+     "--alias",
+     "w2.us-west-2"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=AKIA1",
+     "AWS_SECRET_ACCESS_KEY=s3",
+     "AWS_DEFAULT_REGION=us-west-2",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-aws/kubeconfig"
+    ],
+    [
+     "aws",
+     "eks",
+     "update-kubeconfig",
+     "--name",
+     "e1",
+     "--region",
+     "eu-west-1",
+     "--kubeconfig",
+     "<work>/config/integrations/f-aws/kubeconfig",
+     "--alias",
+     "e1.eu-west-1"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=AKIA1",
+     "AWS_SECRET_ACCESS_KEY=s3",
+     "AWS_DEFAULT_REGION=us-west-2",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-aws/kubeconfig"
+    ],
+    [
+     "aws",
+     "eks",
+     "update-kubeconfig",
+     "--name",
+     "7",
+     "--region",
+     "eu-west-1",
+     "--kubeconfig",
+     "<work>/config/integrations/f-aws/kubeconfig",
+     "--alias",
+     "7.eu-west-1"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=AKIA1",
+     "AWS_SECRET_ACCESS_KEY=s3",
+     "AWS_DEFAULT_REGION=us-west-2",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-aws/kubeconfig"
+    ]
+   ],
+   "plugged": 4
+  },
+  "aws-missing": {
+   "discover_calls": [],
+   "error": "Access key ID is required"
+  },
+  "aws-no-program": {
+   "discover_calls": [],
+   "error": "aws is not installed"
+  },
+  "aws-profile": {
+   "discover_calls": [
+    [
+     "aws",
+     "eks",
+     "list-clusters",
+     "--region",
+     "us-east-1",
+     "--output",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=dev",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=us-east-1",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ]
+   ],
+   "found": [
+    [
+     "aws",
+     "e1",
+     "us-east-1",
+     "",
+     "e1.us-east-1"
+    ],
+    [
+     "aws",
+     "7",
+     "us-east-1",
+     "",
+     "7.us-east-1"
+    ]
+   ],
+   "kubeconfig": {
+    "apiVersion": "v1",
+    "clusters": [
+     {
+      "cluster": {
+       "server": "https://c1"
+      },
+      "name": "c1"
+     }
+    ],
+    "kind": "Config",
+    "users": [
+     {
+      "name": "u1",
+      "user": {
+       "exec": {
+        "apiVersion": "client.authentication.k8s.io/v1beta1",
+        "command": "aws",
+        "env": [
+         {
+          "name": "KEEP",
+          "value": "1"
+         },
+         {
+          "name": "KUBESCOPE_ACCOUNT",
+          "value": "f-aws2"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "u2",
+      "user": {
+       "token": "abc"
+      }
+     },
+     {
+      "name": "u3"
+     }
+    ]
+   },
+   "plug_calls": [
+    [
+     "aws",
+     "eks",
+     "update-kubeconfig",
+     "--name",
+     "e1",
+     "--region",
+     "us-east-1",
+     "--kubeconfig",
+     "<work>/config/integrations/f-aws2/kubeconfig",
+     "--alias",
+     "e1.us-east-1"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=dev",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=us-east-1",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-aws2/kubeconfig"
+    ],
+    [
+     "aws",
+     "eks",
+     "update-kubeconfig",
+     "--name",
+     "7",
+     "--region",
+     "us-east-1",
+     "--kubeconfig",
+     "<work>/config/integrations/f-aws2/kubeconfig",
+     "--alias",
+     "7.us-east-1"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=dev",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=us-east-1",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-aws2/kubeconfig"
+    ]
+   ],
+   "plugged": 2
+  },
+  "azure": {
+   "discover_calls": [
+    [
+     "az",
+     "login",
+     "--service-principal",
+     "--username",
+     "c",
+     "--password",
+     "s",
+     "--tenant",
+     "t"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=s",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ],
+    [
+     "az",
+     "aks",
+     "list",
+     "--subscription",
+     "sub",
+     "--output",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=s",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ]
+   ],
+   "found": [
+    [
+     "azure",
+     "k1",
+     "westus",
+     "rg1",
+     "k1.westus"
+    ],
+    [
+     "azure",
+     "5",
+     "None",
+     "",
+     "5.None"
+    ]
+   ],
+   "kubeconfig": {
+    "apiVersion": "v1",
+    "clusters": [
+     {
+      "cluster": {
+       "server": "https://c1"
+      },
+      "name": "c1"
+     }
+    ],
+    "kind": "Config",
+    "users": [
+     {
+      "name": "u1",
+      "user": {
+       "exec": {
+        "apiVersion": "client.authentication.k8s.io/v1beta1",
+        "command": "aws",
+        "env": [
+         {
+          "name": "KEEP",
+          "value": "1"
+         },
+         {
+          "name": "KUBESCOPE_ACCOUNT",
+          "value": "f-az"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "u2",
+      "user": {
+       "token": "abc"
+      }
+     },
+     {
+      "name": "u3"
+     }
+    ]
+   },
+   "plug_calls": [
+    [
+     "az",
+     "aks",
+     "get-credentials",
+     "--name",
+     "k1",
+     "--resource-group",
+     "rg1",
+     "--subscription",
+     "sub",
+     "--file",
+     "<work>/config/integrations/f-az/kubeconfig",
+     "--overwrite-existing"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=s",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-az/kubeconfig"
+    ],
+    [
+     "az",
+     "aks",
+     "get-credentials",
+     "--name",
+     "5",
+     "--resource-group",
+     "",
+     "--subscription",
+     "sub",
+     "--file",
+     "<work>/config/integrations/f-az/kubeconfig",
+     "--overwrite-existing"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=s",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-az/kubeconfig"
+    ],
+    [
+     "kubelogin",
+     "convert-kubeconfig",
+     "--login",
+     "spn",
+     "--kubeconfig",
+     "<work>/config/integrations/f-az/kubeconfig"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=s",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG=<work>/config/integrations/f-az/kubeconfig"
+    ]
+   ],
+   "plugged": 2
+  },
+  "azure-denied": {
+   "discover_calls": [
+    [
+     "az",
+     "login",
+     "--service-principal",
+     "--username",
+     "denied",
+     "--password",
+     "s",
+     "--tenant",
+     "t"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=s",
+     "GOOGLE_APPLICATION_CREDENTIALS=",
+     "KUBECONFIG="
+    ]
+   ],
+   "error": "ERROR: password=[redacted] refused"
+  },
+  "gcp": {
+   "discover_calls": [
+    [
+     "gcloud",
+     "auth",
+     "activate-service-account",
+     "--key-file",
+     "/key.json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=/key.json",
+     "KUBECONFIG="
+    ],
+    [
+     "gcloud",
+     "container",
+     "clusters",
+     "list",
+     "--project",
+     "proj",
+     "--format",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=/key.json",
+     "KUBECONFIG="
+    ]
+   ],
+   "found": [
+    [
+     "gcp",
+     "g1",
+     "us-central1-a",
+     "",
+     "g1.us-central1-a"
+    ],
+    [
+     "gcp",
+     "g2",
+     "europe-west1",
+     "",
+     "g2.europe-west1"
+    ]
+   ],
+   "kubeconfig": {
+    "apiVersion": "v1",
+    "clusters": [
+     {
+      "cluster": {
+       "server": "https://c1"
+      },
+      "name": "c1"
+     }
+    ],
+    "kind": "Config",
+    "users": [
+     {
+      "name": "u1",
+      "user": {
+       "exec": {
+        "apiVersion": "client.authentication.k8s.io/v1beta1",
+        "command": "aws",
+        "env": [
+         {
+          "name": "KEEP",
+          "value": "1"
+         },
+         {
+          "name": "KUBESCOPE_ACCOUNT",
+          "value": "f-gcp"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "name": "u2",
+      "user": {
+       "token": "abc"
+      }
+     },
+     {
+      "name": "u3"
+     }
+    ]
+   },
+   "plug_calls": [
+    [
+     "gcloud",
+     "container",
+     "clusters",
+     "get-credentials",
+     "g1",
+     "--location",
+     "us-central1-a",
+     "--project",
+     "proj"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=/key.json",
+     "KUBECONFIG=<work>/config/integrations/f-gcp/kubeconfig"
+    ],
+    [
+     "gcloud",
+     "container",
+     "clusters",
+     "get-credentials",
+     "g2",
+     "--location",
+     "europe-west1",
+     "--project",
+     "proj"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=/key.json",
+     "KUBECONFIG=<work>/config/integrations/f-gcp/kubeconfig"
+    ]
+   ],
+   "plugged": 2
+  },
+  "gcp-badjson": {
+   "discover_calls": [
+    [
+     "gcloud",
+     "auth",
+     "activate-service-account",
+     "--key-file",
+     "/key.json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=/key.json",
+     "KUBECONFIG="
+    ],
+    [
+     "gcloud",
+     "container",
+     "clusters",
+     "list",
+     "--project",
+     "badjson",
+     "--format",
+     "json"
+    ],
+    [
+     "env",
+     "AWS_PROFILE=",
+     "AWS_ACCESS_KEY_ID=",
+     "AWS_SECRET_ACCESS_KEY=",
+     "AWS_DEFAULT_REGION=",
+     "AZURE_CLIENT_SECRET=",
+     "GOOGLE_APPLICATION_CREDENTIALS=/key.json",
+     "KUBECONFIG="
+    ]
+   ],
+   "error": "The cloud answered with something unexpected"
+  }
+ },
+ "ini": {
+  "bad-utf8": {
+   "aws": "crash UnicodeDecodeError",
+   "sso": "crash UnicodeDecodeError"
+  },
+  "crlf": {
+   "aws": [
+    [
+     "a",
+     ""
+    ]
+   ],
+   "sso": [
+    [
+     "a",
+     "",
+     "r1",
+     true
+    ]
+   ]
+  },
+  "duplicate-option": {
+   "aws": [
+    [
+     "solo",
+     ""
+    ]
+   ],
+   "sso": []
+  },
+  "duplicate-section": {
+   "aws": [
+    [
+     "solo",
+     ""
+    ]
+   ],
+   "sso": []
+  },
+  "moved": {
+   "aws": [
+    [
+     "cr",
+     ""
+    ],
+    [
+     "moved",
+     ""
+    ]
+   ],
+   "sso": [
+    [
+     "moved",
+     "",
+     "",
+     false
+    ]
+   ]
+  },
+  "no-delimiter": {
+   "aws": [
+    [
+     "solo",
+     ""
+    ]
+   ],
+   "sso": []
+  },
+  "no-header": {
+   "aws": [
+    [
+     "solo",
+     ""
+    ]
+   ],
+   "sso": []
+  },
+  "none": {
+   "aws": [],
+   "sso": []
+  },
+  "plain": {
+   "aws": [
+    [
+     "default",
+     ""
+    ],
+    [
+     "dev",
+     "111111111111"
+    ],
+    [
+     "expired",
+     ""
+    ],
+    [
+     "extra",
+     ""
+    ],
+    [
+     "role",
+     "222222222222"
+    ],
+    [
+     "viasession",
+     "333333333333"
+    ]
+   ],
+   "sso": [
+    [
+     "dev",
+     "111111111111",
+     "us-east-2",
+     true
+    ],
+    [
+     "expired",
+     "",
+     "",
+     false
+    ],
+    [
+     "viasession",
+     "333333333333",
+     "sa-east-1",
+     true
+    ]
+   ]
+  },
+  "tricky": {
+   "aws": [
+    [
+     " spaced ",
+     "999"
+    ],
+    [
+     "Upper",
+     "999"
+    ],
+    [
+     "a",
+     "999"
+    ],
+    [
+     "é",
+     "999"
+    ]
+   ],
+   "sso": [
+    [
+     " spaced ",
+     "999",
+     "ap-south-1",
+     false
+    ],
+    [
+     "Upper",
+     "999",
+     "ap-south-1",
+     false
+    ],
+    [
+     "a",
+     "999",
+     "\n\nindented comment-ish",
+     true
+    ],
+    [
+     "é",
+     "999",
+     "ap-south-1",
+     false
+    ]
+   ]
+  }
+ },
+ "kubeconfig_files_before": [
+  "<work>/config/integrations/mine/kubeconfig"
+ ],
+ "sso_accounts": [
+  {
+   "fields": {
+    "profile": "dev",
+    "regions": "us-east-2"
+   },
+   "id": "sso-dev",
+   "name": "dev",
+   "provider": "aws"
+  }
+ ],
+ "values": {
+  "aws-blank-profile": {
+   "environment": {
+    "AWS_DEFAULT_REGION": "us-east-1",
+    "AWS_PROFILE": "   "
+   },
+   "missing": null,
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "aws-empty": {
+   "environment": "keyerror 'access_key_id'",
+   "missing": "Access key ID",
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "aws-keys": {
+   "environment": {
+    "AWS_ACCESS_KEY_ID": "AKIA1",
+    "AWS_DEFAULT_REGION": "us-west-2",
+    "AWS_SECRET_ACCESS_KEY": "s3",
+    "AWS_SESSION_TOKEN": "tok"
+   },
+   "missing": null,
+   "regions": [
+    "us-west-2",
+    "eu-west-1"
+   ]
+  },
+  "aws-keys-notoken": {
+   "environment": {
+    "AWS_ACCESS_KEY_ID": "AKIA1",
+    "AWS_DEFAULT_REGION": "us-east-1",
+    "AWS_SECRET_ACCESS_KEY": "s3"
+   },
+   "missing": null,
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "aws-onekey": {
+   "environment": "keyerror 'secret_access_key'",
+   "missing": "Secret access key",
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "aws-profile": {
+   "environment": {
+    "AWS_DEFAULT_REGION": "sa-east-1",
+    "AWS_PROFILE": "dev"
+   },
+   "missing": null,
+   "regions": [
+    "sa-east-1"
+   ]
+  },
+  "azure-full": {
+   "environment": {
+    "AAD_SERVICE_PRINCIPAL_CLIENT_ID": "c",
+    "AAD_SERVICE_PRINCIPAL_CLIENT_SECRET": "s",
+    "AZURE_CLIENT_ID": "c",
+    "AZURE_CLIENT_SECRET": "s",
+    "AZURE_CONFIG_DIR": "<config>/config/integrations/acc-1/azure",
+    "AZURE_TENANT_ID": "t"
+   },
+   "missing": null,
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "azure-partial": {
+   "environment": "keyerror 'client_secret'",
+   "missing": "Client ID",
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "gcp-empty": {
+   "environment": "keyerror 'key_file'",
+   "missing": "Service account key (JSON file)",
+   "regions": [
+    "us-east-1"
+   ]
+  },
+  "gcp-full": {
+   "environment": {
+    "CLOUDSDK_CONFIG": "<config>/config/integrations/acc-1/gcloud",
+    "CLOUDSDK_CORE_PROJECT": "p",
+    "GOOGLE_APPLICATION_CREDENTIALS": "/k.json"
+   },
+   "missing": null,
+   "regions": [
+    "us-east-1"
+   ]
+  }
+ }
+}

@@ -3,7 +3,7 @@ name = "kubescope-core"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Kubernetes core of kubescope, ported from Python"
+description = "Kubernetes core of kubescope"
 
 [dependencies]
 chrono-tz = "0.10"
@@ -17,6 +17,7 @@ k8s-openapi = { version = "0.24", features = ["latest"] }
 kube = { version = "0.99", default-features = false, features = ["client", "config", "rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 serde = "1"
+serde_yaml = "0.9"
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "process", "sync", "time"] }
