@@ -1,4 +1,6 @@
-//! Where the app keeps its files, ported from `kubescope.sdk.paths`.
+//! Where the app keeps its files, ported from `kubescope.sdk.paths`. The folder
+//! is named for this app ([`crate::app::COMMAND`]), so the Python app that is
+//! installed beside it keeps its own.
 
 use std::path::{Path, PathBuf};
 
@@ -33,7 +35,7 @@ pub fn config_directory_in(
         base.filter(|b| !b.is_empty())
             .map_or_else(|| home().join(".config"), PathBuf::from)
     };
-    base.join("kubescope")
+    base.join(crate::app::COMMAND)
 }
 
 /// The folder of the settings and of everything else the app keeps.
@@ -74,15 +76,15 @@ mod tests {
         );
         assert_eq!(
             config_directory_in(Some(""), Some("/x"), false, false),
-            PathBuf::from("/x/kubescope")
+            PathBuf::from("/x").join(crate::app::COMMAND)
         );
         assert_eq!(
             config_directory_in(None, Some("/xdg"), false, false),
-            PathBuf::from("/xdg/kubescope")
+            PathBuf::from("/xdg").join(crate::app::COMMAND)
         );
         assert_eq!(
             config_directory_in(None, Some(r"C:\Roaming"), true, false),
-            PathBuf::from(r"C:\Roaming").join("kubescope")
+            PathBuf::from(r"C:\Roaming").join(crate::app::COMMAND)
         );
     }
 
@@ -91,17 +93,19 @@ mod tests {
         let home = home();
         assert_eq!(
             config_directory_in(None, None, false, false),
-            home.join(".config").join("kubescope")
+            home.join(".config").join(crate::app::COMMAND)
         );
         assert_eq!(
             config_directory_in(None, None, false, true),
             home.join("Library")
                 .join("Application Support")
-                .join("kubescope")
+                .join(crate::app::COMMAND)
         );
         assert_eq!(
             config_directory_in(None, None, true, false),
-            home.join("AppData").join("Roaming").join("kubescope")
+            home.join("AppData")
+                .join("Roaming")
+                .join(crate::app::COMMAND)
         );
     }
 }

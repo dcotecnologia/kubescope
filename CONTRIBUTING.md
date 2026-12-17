@@ -23,7 +23,9 @@ save a source, `.ui` or language file.
 ### The Rust port
 
 The rewrite in Rust lives in `src/kubescope/core`, the first crate of the Cargo workspace at the root,
-and nothing in the app uses it yet. It needs the Rust toolchain
+and nothing in the app uses it yet. On this branch the app is called Kubescope Next (the command is
+`kubescope-next`, and it keeps its files in a `kubescope-next` folder), so it can be
+installed beside the Python app without touching its settings. It needs the Rust toolchain
 ([rustup](https://rustup.rs)); `make setup` does not install it. The Python
 `Makefile` of this branch has only Rust targets: `make build`, `make lint`,
 `make format`, `make test` and `make clean`. `docker compose run --rm build` runs `make lint`, `make test` and

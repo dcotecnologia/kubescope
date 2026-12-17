@@ -229,6 +229,35 @@ pub async fn login_action(exec: Option<&ExecConfig>, run: &Runner) -> Option<Log
     })
 }
 
+/// Sign in on the terminal the app was started from: the program keeps the
+/// terminal, so its prompts, links and codes are seen and answered there, and the
+/// app never reads what is typed. The clients are forgotten so that the next
+/// request picks up the new credentials.
+pub async fn run_login_here(clusters: &Clusters, action: &LoginAction) -> Result<(), ClusterError> {
+    let Some((program, arguments)) = action.command.split_first() else {
+        return Err(ClusterError::SignInFailed("no command".into()));
+    };
+    let program_path = crate::kubeconfig::find_program(program).map_or_else(
+        || program.clone(),
+        |path| path.to_string_lossy().into_owned(),
+    );
+    let status = tokio::process::Command::new(program_path)
+        .args(arguments)
+        .status()
+        .await
+        .map_err(|error| {
+            ClusterError::SignInFailed(format!("Could not start {program}: {error}"))
+        })?;
+    if !status.success() {
+        let code = status.code().unwrap_or(-1);
+        return Err(ClusterError::SignInFailed(format!(
+            "{program} exited with {code}"
+        )));
+    }
+    clusters.forget_clients().await;
+    Ok(())
+}
+
 /// The failure of a sign-in program, worded for the person.
 pub fn sign_in_failure(message: &str, program: &str) -> String {
     let lowered = message.to_lowercase();

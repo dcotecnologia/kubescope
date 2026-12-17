@@ -117,6 +117,11 @@ fn entry(kind: &str) -> Option<&'static (&'static str, &'static str, &'static st
     KINDS.iter().find(|(k, _, _)| *k == kind)
 }
 
+/// Every kind the app lists and shows, by name.
+pub fn known_kinds() -> Vec<&'static str> {
+    KINDS.iter().map(|(kind, _, _)| *kind).collect()
+}
+
 /// The plural name of the resource of a kind, like `deployments`.
 pub fn plural_of(kind: &str) -> Option<&'static str> {
     entry(kind).map(|(_, plural, _)| *plural)
@@ -414,5 +419,43 @@ mod tests {
         let c = clusters(url, Arc::new(AtomicUsize::new(0)));
         assert!(c.resources("c", "Deployment", None).await.is_err());
         assert!(c.resources("c", "Service", None).await.is_ok());
+    }
+
+    #[test]
+    fn the_kinds_known_are_the_ones_of_the_python_app() {
+        let mut kinds = known_kinds();
+        kinds.sort_unstable();
+        // `sorted(cli_cluster._kinds().values())` of the Python app
+        let expected = [
+            "ConfigMap",
+            "CronJob",
+            "DaemonSet",
+            "Deployment",
+            "EndpointSlice",
+            "Endpoints",
+            "Event",
+            "HorizontalPodAutoscaler",
+            "Ingress",
+            "IngressClass",
+            "Job",
+            "Lease",
+            "LimitRange",
+            "MutatingWebhookConfiguration",
+            "Namespace",
+            "NetworkPolicy",
+            "Node",
+            "Pod",
+            "PodDisruptionBudget",
+            "PriorityClass",
+            "ReplicaSet",
+            "ReplicationController",
+            "ResourceQuota",
+            "RuntimeClass",
+            "Secret",
+            "Service",
+            "StatefulSet",
+            "ValidatingWebhookConfiguration",
+        ];
+        assert_eq!(kinds, expected);
     }
 }

@@ -1,5 +1,8 @@
 //! Kubernetes core of kubescope, ported from `kubescope.cluster`.
 
+pub mod ansi;
+pub mod app;
+pub mod cli_cluster;
 pub mod client;
 pub mod commands;
 pub mod config;
