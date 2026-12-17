@@ -5,6 +5,8 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::ClusterError;
+pub use kubescope_sdk::models::ClusterResource;
+
 use crate::client::Clusters;
 use crate::overview::{item_age, items, text};
 use crate::pyish::{plain, truthy};
@@ -14,18 +16,6 @@ use crate::resources::is_cluster_wide;
 const NO_VALUE: &str = "—";
 /// A long list of addresses shows its first ones and a count.
 const LISTED_VALUES: usize = 3;
-
-/// One row of a resource list.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ClusterResource {
-    /// Empty for the kinds that belong to the whole cluster.
-    pub namespace: String,
-    pub kind: String,
-    pub name: String,
-    /// What the kind shows between its name and its age.
-    pub values: Vec<String>,
-    pub age: String,
-}
 
 /// The value, or a dash when there is none.
 fn optional(value: Option<&Value>) -> String {

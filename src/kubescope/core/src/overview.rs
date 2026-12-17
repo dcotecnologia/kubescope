@@ -1,6 +1,7 @@
 //! The cluster overview and the events, ported from `kubescope.cluster`
 //! (`get_cluster_overview`, `_build_overview`, `get_events`).
 
+pub use kubescope_sdk::models::ClusterEvent;
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
@@ -48,21 +49,6 @@ pub struct ClusterOverview {
     pub pods_failed: Option<usize>,
     pub metrics_available: bool,
     pub warnings: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ClusterEvent {
-    pub uid: String,
-    pub kind_of_event: String,
-    pub reason: String,
-    pub namespace: String,
-    pub kind: String,
-    pub name: String,
-    pub message: String,
-    pub count: u64,
-    /// Seconds since the epoch.
-    pub first_seen: f64,
-    pub last_seen: f64,
 }
 
 const SECTIONS: [(&str, &str); 4] = [

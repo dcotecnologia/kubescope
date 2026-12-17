@@ -3,6 +3,7 @@
 use crate::ClusterError;
 use crate::client::Clusters;
 use crate::overview::{items, text};
+pub use kubescope_sdk::models::SearchHit;
 
 /// The kinds the search looks in.
 const SEARCHED: [&str; 11] = [
@@ -19,14 +20,6 @@ const SEARCHED: [&str; 11] = [
     "Pod",
 ];
 const SEARCHED_CLUSTER_WIDE: [&str; 2] = ["Node", "Namespace"];
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct SearchHit {
-    pub kind: String,
-    /// Empty for the kinds that belong to the whole cluster.
-    pub namespace: String,
-    pub name: String,
-}
 
 impl Clusters {
     /// The name of the main resources of every namespace, for the global
