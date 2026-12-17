@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.14.1] - 2026-12-17
+
+### Security
+
+- Raise the minimum of `kubescope-sdk` to 1.15.0, `pytest-xdist` to 3.9.0 and `ruff` to 0.17.8, and bump the pre-commit hooks by @danilogco
+
 ## [2.14.0] - 2026-12-10
 
 ### Changed
@@ -881,7 +887,8 @@ The first release.
 
 - Pod logs and resource details are still never written to disk by the app on its own. **Save** is the only exception, and it writes only to the file the user chooses. SECURITY.md says so by @danilogco
 
-[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.14.0...HEAD
+[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.14.1...HEAD
+[2.14.1]: https://github.com/dcotecnologia/kubescope/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/dcotecnologia/kubescope/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/dcotecnologia/kubescope/compare/v2.12.0...v2.13.0
 [2.12.0]: https://github.com/dcotecnologia/kubescope/compare/v2.11.0...v2.12.0
