@@ -12,6 +12,7 @@ futures-util = { version = "0.3", default-features = false, features = ["alloc"]
 http = "1"
 http-body-util = "0.1"
 regex = "1"
+fancy-regex = "0.14"
 sha2 = "0.10"
 k8s-openapi = { version = "0.24", features = ["latest"] }
 kube = { version = "0.99", default-features = false, features = ["client", "config", "rustls-tls"] }

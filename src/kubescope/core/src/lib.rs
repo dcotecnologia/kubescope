@@ -11,6 +11,7 @@ pub mod commands;
 pub mod config;
 pub mod diagnostics;
 pub mod forwards;
+pub mod highlight;
 pub mod i18n;
 pub mod ini;
 pub mod integrations;
