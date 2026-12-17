@@ -18,6 +18,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::paths::config_directory;
+use crate::pyish::dumps;
 
 pub const LIGHT: &str = "light";
 pub const DARK: &str = "dark";
@@ -254,28 +255,6 @@ pub fn slugify(name: &str) -> String {
     } else {
         slug.into()
     }
-}
-
-/// What Python's `json.dumps(..., indent=4, sort_keys=True)` writes: four
-/// spaces and every character outside ASCII as `\uXXXX`.
-fn dumps(document: &Value) -> String {
-    let mut buffer = Vec::new();
-    let formatter = serde_json::ser::PrettyFormatter::with_indent(b"    ");
-    let mut serializer = serde_json::Serializer::with_formatter(&mut buffer, formatter);
-    serde::Serialize::serialize(document, &mut serializer).expect("a JSON value serializes");
-    let text = String::from_utf8(buffer).expect("JSON is UTF-8");
-    let mut escaped = String::with_capacity(text.len());
-    for character in text.chars() {
-        if (character as u32) < 0x7f {
-            escaped.push(character);
-        } else {
-            let mut units = [0u16; 2];
-            for unit in character.encode_utf16(&mut units) {
-                escaped.push_str(&format!("\\u{unit:04x}"));
-            }
-        }
-    }
-    escaped
 }
 
 fn put(list: &mut Vec<(String, Theme)>, id: String, theme: Theme) {
@@ -637,7 +616,7 @@ impl Themes {
         std::fs::create_dir_all(&self.user).map_err(|e| e.to_string())?;
         std::fs::write(
             self.user.join(format!("{theme_id}.json")),
-            dumps(&document) + "\n",
+            dumps(&document, 4) + "\n",
         )
         .map_err(|e| e.to_string())?;
         self.parse_theme(&theme_id, &document)
