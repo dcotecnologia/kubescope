@@ -6,11 +6,15 @@ pub mod kubeconfig;
 pub mod login;
 pub mod logs;
 pub mod overview;
+pub mod paths;
 pub mod pods;
+pub(crate) mod pyish;
 pub mod quantity;
 pub mod resources;
 pub mod rows;
 pub mod search;
+pub mod settings;
+pub mod shortcuts;
 pub mod writes;
 
 use kube::config::Kubeconfig;

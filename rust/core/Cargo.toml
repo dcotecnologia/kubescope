@@ -6,6 +6,7 @@ license = "MIT"
 description = "Kubernetes core of kubescope, ported from Python"
 
 [dependencies]
+chrono-tz = "0.10"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 http = "1"

@@ -1,0 +1,94 @@
+{
+  "language": "pt_BR",
+  "timezone": "America/Sao_Paulo",
+  "theme": "light",
+  "remember_last_context": false,
+  "last_context": "prod",
+  "last_screen": [
+    2,
+    "pods"
+  ],
+  "context_namespaces": {
+    "prod": "shop"
+  },
+  "context_aliases": {
+    "arn:aws:eks:x:1:cluster/a": "Produção"
+  },
+  "disabled_contexts": [
+    "a",
+    "z"
+  ],
+  "hidden_columns": {
+    "pods": [
+      1,
+      3
+    ]
+  },
+  "list_sort": {
+    "pods": [
+      2,
+      "desc"
+    ]
+  },
+  "pinned_views": [
+    "pods",
+    "nodes"
+  ],
+  "recent_screens": [
+    "pods",
+    "nodes"
+  ],
+  "column_widths": {
+    "pods": {
+      "0": 120
+    }
+  },
+  "debug_logging": false,
+  "check_updates": true,
+  "wrap_log_lines": false,
+  "last_update_notice": "",
+  "update_checked_at": 1797500000.5,
+  "update_checked_for": "",
+  "write_mode": true,
+  "animations": true,
+  "text_size": 115,
+  "sidebar_width": 300,
+  "sidebar_collapsed": false,
+  "menu_collapsed": [],
+  "folded_sections": [],
+  "section_order": [],
+  "run_in_background": true,
+  "tray_icon": "dark",
+  "system_title_bar": false,
+  "welcome_dismissed": false,
+  "dismissed_checks": [],
+  "last_seen_version": "",
+  "window_geometry": "AdnQywAD",
+  "kubeconfig_files": [
+    "/a/config",
+    "/b/config"
+  ],
+  "sign_in_commands": {},
+  "terminal": " alacritty -e ",
+  "shortcuts": {
+    "refresh": "Ctrl+R",
+    "refresh_alt": "F5",
+    "overview": "Ctrl+O",
+    "pods": "Ctrl+P",
+    "deployments": "Ctrl+D",
+    "services": "Ctrl+Shift+S",
+    "settings": "Ctrl+Shift+C",
+    "filter": "Ctrl+Shift+F",
+    "context": "Ctrl+Shift+L",
+    "help": "?",
+    "row_details": "Return",
+    "row_details_alt": "Enter",
+    "row_edit": "Ctrl+E",
+    "row_delete": "Delete"
+  },
+  "integration_accounts": [],
+  "extensions": {},
+  "extensions_offered": [],
+  "extension_updates_checked_at": 0.0,
+  "extension_updates_seen": []
+}

@@ -1,0 +1,1 @@
+{"integration_accounts": [{"id": "a1", "provider": "aws", "name": "Prod", "fields": {"profile": "p", "n": 1, "r": "x"}}, {"id": "a1", "provider": "aws", "name": "Dup"}, {"id": "", "provider": "aws", "name": "x"}, {"id": "a2", "provider": "gcp", "name": "G", "fields": "bad"}, "text", {"id": 3, "provider": "x", "name": "y"}]}

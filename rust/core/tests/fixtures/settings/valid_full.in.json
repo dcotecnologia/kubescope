@@ -1,0 +1,58 @@
+{
+  "language": "pt_BR",
+  "timezone": "America/Sao_Paulo",
+  "theme": "light",
+  "remember_last_context": false,
+  "last_context": "prod",
+  "last_screen": [
+    2,
+    "pods"
+  ],
+  "context_namespaces": {
+    "prod": "shop"
+  },
+  "context_aliases": {
+    "arn:aws:eks:x:1:cluster/a": "Produção"
+  },
+  "disabled_contexts": [
+    "z",
+    "a"
+  ],
+  "hidden_columns": {
+    "pods": [
+      3,
+      1
+    ]
+  },
+  "list_sort": {
+    "pods": [
+      2,
+      "desc"
+    ]
+  },
+  "pinned_views": [
+    "pods",
+    "nodes"
+  ],
+  "recent_screens": [
+    "pods",
+    "nodes"
+  ],
+  "column_widths": {
+    "pods": {
+      "0": 120
+    }
+  },
+  "write_mode": true,
+  "text_size": 115,
+  "sidebar_width": 300,
+  "tray_icon": "dark",
+  "terminal": " alacritty -e ",
+  "kubeconfig_files": [
+    "/a/config",
+    "/b/config"
+  ],
+  "update_checked_at": 1797500000.5,
+  "window_geometry": "AdnQywAD",
+  "unknown_key": "dropped"
+}

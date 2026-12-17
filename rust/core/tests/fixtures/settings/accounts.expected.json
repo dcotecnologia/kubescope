@@ -1,0 +1,80 @@
+{
+  "language": "auto",
+  "timezone": "auto",
+  "theme": "dark",
+  "remember_last_context": true,
+  "last_context": null,
+  "last_screen": [
+    0,
+    ""
+  ],
+  "context_namespaces": {},
+  "context_aliases": {},
+  "disabled_contexts": [],
+  "hidden_columns": {},
+  "list_sort": {},
+  "pinned_views": [],
+  "recent_screens": [],
+  "column_widths": {},
+  "debug_logging": false,
+  "check_updates": true,
+  "wrap_log_lines": false,
+  "last_update_notice": "",
+  "update_checked_at": 0.0,
+  "update_checked_for": "",
+  "write_mode": false,
+  "animations": true,
+  "text_size": 100,
+  "sidebar_width": 0,
+  "sidebar_collapsed": false,
+  "menu_collapsed": [],
+  "folded_sections": [],
+  "section_order": [],
+  "run_in_background": true,
+  "tray_icon": "auto",
+  "system_title_bar": false,
+  "welcome_dismissed": false,
+  "dismissed_checks": [],
+  "last_seen_version": "",
+  "window_geometry": "",
+  "kubeconfig_files": [],
+  "sign_in_commands": {},
+  "terminal": "",
+  "shortcuts": {
+    "refresh": "Ctrl+R",
+    "refresh_alt": "F5",
+    "overview": "Ctrl+O",
+    "pods": "Ctrl+P",
+    "deployments": "Ctrl+D",
+    "services": "Ctrl+Shift+S",
+    "settings": "Ctrl+Shift+C",
+    "filter": "Ctrl+Shift+F",
+    "context": "Ctrl+Shift+L",
+    "help": "?",
+    "row_details": "Return",
+    "row_details_alt": "Enter",
+    "row_edit": "Ctrl+E",
+    "row_delete": "Delete"
+  },
+  "integration_accounts": [
+    {
+      "id": "a1",
+      "provider": "aws",
+      "name": "Prod",
+      "fields": {
+        "profile": "p",
+        "r": "x"
+      }
+    },
+    {
+      "id": "a2",
+      "provider": "gcp",
+      "name": "G",
+      "fields": {}
+    }
+  ],
+  "extensions": {},
+  "extensions_offered": [],
+  "extension_updates_checked_at": 0.0,
+  "extension_updates_seen": []
+}

@@ -1,0 +1,137 @@
+{
+  "language": "auto",
+  "timezone": "auto",
+  "theme": "dark",
+  "remember_last_context": 0,
+  "last_context": null,
+  "last_screen": [
+    1
+  ],
+  "context_namespaces": {
+    "ok": "shop"
+  },
+  "context_aliases": {
+    "a": "Alias",
+    "c": "5",
+    "d": "True",
+    "e": "None"
+  },
+  "disabled_contexts": [
+    "a",
+    "b"
+  ],
+  "hidden_columns": {
+    "ok": [
+      1,
+      2
+    ]
+  },
+  "list_sort": {
+    "ok": [
+      1,
+      "asc"
+    ]
+  },
+  "pinned_views": [
+    "a",
+    "b"
+  ],
+  "recent_screens": [
+    "s0",
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6",
+    "s7"
+  ],
+  "column_widths": {
+    "v": {
+      "1": 20,
+      "2": 2000
+    }
+  },
+  "debug_logging": false,
+  "check_updates": true,
+  "wrap_log_lines": false,
+  "last_update_notice": "",
+  "update_checked_at": true,
+  "update_checked_for": "",
+  "write_mode": false,
+  "animations": true,
+  "text_size": 99,
+  "sidebar_width": 100,
+  "sidebar_collapsed": false,
+  "menu_collapsed": [
+    "network",
+    "bogus",
+    "workloads"
+  ],
+  "folded_sections": [
+    "B",
+    "",
+    "A",
+    "B"
+  ],
+  "section_order": [
+    "b",
+    "a",
+    "b",
+    ""
+  ],
+  "run_in_background": true,
+  "tray_icon": "neon",
+  "system_title_bar": false,
+  "welcome_dismissed": false,
+  "dismissed_checks": [
+    "a",
+    "b"
+  ],
+  "last_seen_version": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+  "window_geometry": "",
+  "kubeconfig_files": [
+    "/a",
+    "/b"
+  ],
+  "sign_in_commands": {
+    "oci": "oci session authenticate"
+  },
+  "terminal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "shortcuts": {
+    "refresh": "F9",
+    "refresh_alt": "F5",
+    "overview": "Ctrl+O",
+    "pods": "Ctrl+P",
+    "deployments": "Ctrl+D",
+    "services": "Ctrl+Shift+S",
+    "settings": "Ctrl+Shift+C",
+    "filter": "Ctrl+Shift+F",
+    "context": "Ctrl+Shift+L",
+    "help": "?",
+    "row_details": "Return",
+    "row_details_alt": "Enter",
+    "row_edit": "Ctrl+E",
+    "row_delete": "Delete",
+    "kubescope.x.y": "K"
+  },
+  "integration_accounts": [],
+  "extensions": {
+    "good.id": {
+      "a": 1
+    }
+  },
+  "extensions_offered": [
+    "a.b",
+    "A",
+    "a.b",
+    1
+  ],
+  "extension_updates_checked_at": -5,
+  "extension_updates_seen": [
+    "ok@1",
+    "x",
+    "x",
+    "x"
+  ]
+}

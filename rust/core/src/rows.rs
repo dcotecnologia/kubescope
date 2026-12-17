@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::ClusterError;
 use crate::client::Clusters;
 use crate::overview::{item_age, items, text};
+use crate::pyish::{plain, truthy};
 use crate::quantity::age_seconds;
 use crate::resources::is_cluster_wide;
 
@@ -24,30 +25,6 @@ pub struct ClusterResource {
     /// What the kind shows between its name and its age.
     pub values: Vec<String>,
     pub age: String,
-}
-
-/// Python's idea of "has a value": not null, false, zero, empty text or empty
-/// collection.
-fn truthy(value: Option<&Value>) -> Option<&Value> {
-    value.filter(|v| match v {
-        Value::Null | Value::Bool(false) => false,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-        Value::Bool(true) => true,
-    })
-}
-
-/// The value as Python's `str` shows it.
-fn plain(value: &Value) -> String {
-    match value {
-        Value::String(s) => s.clone(),
-        Value::Bool(true) => "True".into(),
-        Value::Bool(false) => "False".into(),
-        Value::Null => "None".into(),
-        other => other.to_string(),
-    }
 }
 
 /// The value, or a dash when there is none.
