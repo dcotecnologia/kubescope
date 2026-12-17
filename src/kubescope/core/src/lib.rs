@@ -3,6 +3,7 @@
 pub mod about;
 pub mod ansi;
 pub mod app;
+pub mod archive;
 pub mod changelog;
 pub mod cli;
 pub mod cli_cluster;
@@ -34,6 +35,7 @@ pub mod rows;
 pub mod search;
 pub mod settings;
 pub mod shortcuts;
+pub mod store;
 pub mod theme;
 pub mod updates;
 pub mod writes;
