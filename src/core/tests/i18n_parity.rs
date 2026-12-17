@@ -99,7 +99,7 @@ fn same(actual: &Value, expected: &Value) {
 
 #[test]
 fn the_languages_that_ship_with_the_app() {
-    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src/kubescope/languages");
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../kubescope/languages");
     assert!(
         bundled.is_dir(),
         "the languages of the app moved: update this path, {}",

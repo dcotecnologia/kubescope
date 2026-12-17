@@ -4,14 +4,14 @@
 # have on the PATH; look there when it is not on it
 CARGO ?= $(or $(shell command -v cargo),$(HOME)/.cargo/bin/cargo)
 # the Rust port: a Cargo workspace
-RUST_MANIFEST := rust/Cargo.toml
+RUST_MANIFEST := src/Cargo.toml
 
 .PHONY: help build lint format test clean
 
 help: ## List the available commands
 	@awk 'BEGIN { FS = ":.*##" } /^[a-zA-Z0-9_-]+:.*##/ { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-build: ## Build the Rust port in release mode into rust/target/
+build: ## Build the Rust port in release mode into src/target/
 	$(CARGO) build --manifest-path $(RUST_MANIFEST) --workspace --release
 
 lint: ## Check the format with rustfmt and run clippy, with every warning an error

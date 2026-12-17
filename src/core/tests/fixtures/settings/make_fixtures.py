@@ -4,7 +4,7 @@ import json, pathlib, sys, tempfile
 sys.path.insert(0, "src")
 from kubescope.settings import Settings
 
-out = pathlib.Path("rust/core/tests/fixtures/settings")
+out = pathlib.Path("src/core/tests/fixtures/settings")
 cases = {
     "empty": "{}",
     "not_a_mapping": "[1, 2, 3]",

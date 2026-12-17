@@ -22,7 +22,7 @@ save a source, `.ui` or language file.
 
 ### The Rust port
 
-The rewrite in Rust lives in `rust/`, a Cargo workspace next to the Python app,
+The rewrite in Rust lives in `src/core`, the first crate of a Cargo workspace in `src/`,
 and nothing in the app uses it yet. It needs the Rust toolchain
 ([rustup](https://rustup.rs)); `make setup` does not install it. The Python
 `Makefile` of this branch has only Rust targets: `make build`, `make lint`,
@@ -61,7 +61,7 @@ make i18n     # leaves no untranslated texts in src/kubescope/languages
 
 CI runs the same pre-commit hooks, the generated-UI check, and the tests on
 Python 3.15. A pull request must be green. CI does not build the Rust port yet,
-so run `make lint` and `make test` yourself when you touch `rust/`.
+so run `make lint` and `make test` yourself when you touch `src/core`.
 
 ## Commit messages
 
