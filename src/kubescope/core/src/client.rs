@@ -17,7 +17,7 @@ use crate::ClusterError;
 /// A sign-in that failed is not tried again for this long.
 pub const SIGN_IN_RETRY: Duration = Duration::from_secs(30);
 
-type Built = Pin<Box<dyn Future<Output = Result<Client, ClusterError>> + Send>>;
+pub(crate) type Built = Pin<Box<dyn Future<Output = Result<Client, ClusterError>> + Send>>;
 type Factory = dyn Fn(String) -> Built + Send + Sync;
 
 /// Builds the real client of a context; the kubeconfig is only read.

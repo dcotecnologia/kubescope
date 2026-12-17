@@ -2,6 +2,7 @@
 
 pub mod client;
 pub mod commands;
+pub mod config;
 pub mod forwards;
 pub mod i18n;
 pub mod ini;
