@@ -20,6 +20,7 @@ pub mod integrations;
 pub mod kubeconfig;
 pub mod login;
 pub mod logs;
+pub mod manifest;
 pub mod notices;
 pub mod overview;
 pub mod paths;
