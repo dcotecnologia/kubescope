@@ -2,6 +2,7 @@
 
 pub mod client;
 pub mod commands;
+pub mod i18n;
 pub mod kubeconfig;
 pub mod login;
 pub mod logs;

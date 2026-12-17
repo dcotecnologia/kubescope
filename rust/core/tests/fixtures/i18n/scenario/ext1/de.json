@@ -1,0 +1,11 @@
+{
+ "name": "Deutsch",
+ "strings": {
+  "App": {
+   "a": "from-ext1"
+  },
+  "Ext": {
+   "x": "ext1-x"
+  }
+ }
+}

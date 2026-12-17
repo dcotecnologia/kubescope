@@ -1,0 +1,1280 @@
+{
+ "real": {
+  "available": [
+   [
+    "en_US",
+    "English"
+   ],
+   [
+    "ar",
+    "العربية"
+   ],
+   [
+    "de",
+    "Deutsch"
+   ],
+   [
+    "es",
+    "Español"
+   ],
+   [
+    "fa",
+    "فارسی"
+   ],
+   [
+    "fr",
+    "Français"
+   ],
+   [
+    "he",
+    "עברית"
+   ],
+   [
+    "hi",
+    "हिन्दी"
+   ],
+   [
+    "id",
+    "Bahasa Indonesia"
+   ],
+   [
+    "it",
+    "Italiano"
+   ],
+   [
+    "ja",
+    "日本語"
+   ],
+   [
+    "ko",
+    "한국어"
+   ],
+   [
+    "nl",
+    "Nederlands"
+   ],
+   [
+    "pl",
+    "Polski"
+   ],
+   [
+    "pt_BR",
+    "Português"
+   ],
+   [
+    "ru",
+    "Русский"
+   ],
+   [
+    "th",
+    "ไทย"
+   ],
+   [
+    "tr",
+    "Türkçe"
+   ],
+   [
+    "uk",
+    "Українська"
+   ],
+   [
+    "vi",
+    "Tiếng Việt"
+   ],
+   [
+    "zh",
+    "中文"
+   ],
+   [
+    "zh_TW",
+    "繁體中文"
+   ]
+  ],
+  "choices": [
+   [
+    "en_US",
+    "English"
+   ],
+   [
+    "ar",
+    "العربية · Arabic"
+   ],
+   [
+    "zh",
+    "中文 · Chinese"
+   ],
+   [
+    "zh_TW",
+    "繁體中文 · Chinese (Taiwan)"
+   ],
+   [
+    "nl",
+    "Nederlands · Dutch"
+   ],
+   [
+    "fr",
+    "Français · French"
+   ],
+   [
+    "de",
+    "Deutsch · German"
+   ],
+   [
+    "he",
+    "עברית · Hebrew"
+   ],
+   [
+    "hi",
+    "हिन्दी · Hindi"
+   ],
+   [
+    "id",
+    "Bahasa Indonesia · Indonesian"
+   ],
+   [
+    "it",
+    "Italiano · Italian"
+   ],
+   [
+    "ja",
+    "日本語 · Japanese"
+   ],
+   [
+    "ko",
+    "한국어 · Korean"
+   ],
+   [
+    "fa",
+    "فارسی · Persian"
+   ],
+   [
+    "pl",
+    "Polski · Polish"
+   ],
+   [
+    "pt_BR",
+    "Português · Portuguese (Brazil)"
+   ],
+   [
+    "ru",
+    "Русский · Russian"
+   ],
+   [
+    "es",
+    "Español · Spanish"
+   ],
+   [
+    "th",
+    "ไทย · Thai"
+   ],
+   [
+    "tr",
+    "Türkçe · Turkish"
+   ],
+   [
+    "uk",
+    "Українська · Ukrainian"
+   ],
+   [
+    "vi",
+    "Tiếng Việt · Vietnamese"
+   ]
+  ],
+  "english_names": [
+   "English",
+   "Arabic",
+   "Chinese",
+   "Chinese (Taiwan)",
+   "Dutch",
+   "French",
+   "German",
+   "Hebrew",
+   "Hindi",
+   "Indonesian",
+   "Italian",
+   "Japanese",
+   "Korean",
+   "Persian",
+   "Polish",
+   "Portuguese (Brazil)",
+   "Russian",
+   "Spanish",
+   "Thai",
+   "Turkish",
+   "Ukrainian",
+   "Vietnamese"
+  ],
+  "language_names": {
+   "en_US": "English",
+   "ja": "Japanese",
+   "pt": "Portuguese (Brazil)",
+   "pt_BR": "Portuguese (Brazil)",
+   "xx_YY": "English",
+   "zh_TW": "Chinese (Taiwan)"
+  },
+  "languages": {
+   "ar": {
+    "chars": 21349,
+    "contexts": 27,
+    "name": "العربية",
+    "rtl": true,
+    "sample": {
+     "": {
+      "none": "لا شيء"
+     },
+     "Accessibility": {
+      "Clear": "مسح",
+      "Select all": "تحديد الكل"
+     },
+     "AccountDialog": {
+      "AWS profile": "ملف تعريف AWS",
+      "AWS profile (instead of keys)": "ملف تعريف AWS (بدل المفاتيح)"
+     }
+    },
+    "strings": 913
+   },
+   "de": {
+    "chars": 26475,
+    "contexts": 27,
+    "name": "Deutsch",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "keine"
+     },
+     "Accessibility": {
+      "Clear": "Leeren",
+      "Select all": "Alle auswählen"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS-Profil",
+      "AWS profile (instead of keys)": "AWS-Profil (statt Schlüsseln)"
+     }
+    },
+    "strings": 913
+   },
+   "es": {
+    "chars": 25713,
+    "contexts": 27,
+    "name": "Español",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "ninguno"
+     },
+     "Accessibility": {
+      "Clear": "Borrar",
+      "Select all": "Seleccionar todo"
+     },
+     "AccountDialog": {
+      "AWS profile": "Perfil de AWS",
+      "AWS profile (instead of keys)": "Perfil de AWS (en vez de claves)"
+     }
+    },
+    "strings": 913
+   },
+   "fa": {
+    "chars": 22685,
+    "contexts": 27,
+    "name": "فارسی",
+    "rtl": true,
+    "sample": {
+     "": {
+      "none": "هیچ"
+     },
+     "Accessibility": {
+      "Clear": "پاک کردن",
+      "Select all": "انتخاب همه"
+     },
+     "AccountDialog": {
+      "AWS profile": "نمایهٔ AWS",
+      "AWS profile (instead of keys)": "نمایهٔ AWS (به‌جای کلیدها)"
+     }
+    },
+    "strings": 913
+   },
+   "fr": {
+    "chars": 26955,
+    "contexts": 27,
+    "name": "Français",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "aucun"
+     },
+     "Accessibility": {
+      "Clear": "Effacer",
+      "Select all": "Tout sélectionner"
+     },
+     "AccountDialog": {
+      "AWS profile": "Profil AWS",
+      "AWS profile (instead of keys)": "Profil AWS (au lieu de clés)"
+     }
+    },
+    "strings": 913
+   },
+   "he": {
+    "chars": 20052,
+    "contexts": 27,
+    "name": "עברית",
+    "rtl": true,
+    "sample": {
+     "": {
+      "none": "ללא"
+     },
+     "Accessibility": {
+      "Clear": "נקה",
+      "Select all": "בחר הכול"
+     },
+     "AccountDialog": {
+      "AWS profile": "פרופיל AWS",
+      "AWS profile (instead of keys)": "פרופיל AWS (במקום מפתחות)"
+     }
+    },
+    "strings": 913
+   },
+   "hi": {
+    "chars": 23829,
+    "contexts": 27,
+    "name": "हिन्दी",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "कोई नहीं"
+     },
+     "Accessibility": {
+      "Clear": "साफ़ करें",
+      "Select all": "सभी चुनें"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS प्रोफ़ाइल",
+      "AWS profile (instead of keys)": "AWS प्रोफ़ाइल (कुंजियों की जगह)"
+     }
+    },
+    "strings": 913
+   },
+   "id": {
+    "chars": 23878,
+    "contexts": 27,
+    "name": "Bahasa Indonesia",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "tidak ada"
+     },
+     "Accessibility": {
+      "Clear": "Hapus",
+      "Select all": "Pilih semua"
+     },
+     "AccountDialog": {
+      "AWS profile": "Profil AWS",
+      "AWS profile (instead of keys)": "Profil AWS (bukan kunci)"
+     }
+    },
+    "strings": 913
+   },
+   "it": {
+    "chars": 25459,
+    "contexts": 27,
+    "name": "Italiano",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "nessuno"
+     },
+     "Accessibility": {
+      "Clear": "Cancella",
+      "Select all": "Seleziona tutto"
+     },
+     "AccountDialog": {
+      "AWS profile": "Profilo AWS",
+      "AWS profile (instead of keys)": "Profilo AWS (al posto delle chiavi)"
+     }
+    },
+    "strings": 913
+   },
+   "ja": {
+    "chars": 15820,
+    "contexts": 27,
+    "name": "日本語",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "なし"
+     },
+     "Accessibility": {
+      "Clear": "クリア",
+      "Select all": "すべて選択"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS プロファイル",
+      "AWS profile (instead of keys)": "AWS プロファイル（キーの代わり）"
+     }
+    },
+    "strings": 913
+   },
+   "ko": {
+    "chars": 14882,
+    "contexts": 27,
+    "name": "한국어",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "없음"
+     },
+     "Accessibility": {
+      "Clear": "지우기",
+      "Select all": "모두 선택"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS 프로필",
+      "AWS profile (instead of keys)": "AWS 프로필(키 대신)"
+     }
+    },
+    "strings": 913
+   },
+   "nl": {
+    "chars": 25551,
+    "contexts": 27,
+    "name": "Nederlands",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "geen"
+     },
+     "Accessibility": {
+      "Clear": "Wissen",
+      "Select all": "Alles selecteren"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS-profiel",
+      "AWS profile (instead of keys)": "AWS-profiel (in plaats van sleutels)"
+     }
+    },
+    "strings": 913
+   },
+   "pl": {
+    "chars": 25045,
+    "contexts": 27,
+    "name": "Polski",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "brak"
+     },
+     "Accessibility": {
+      "Clear": "Wyczyść",
+      "Select all": "Zaznacz wszystko"
+     },
+     "AccountDialog": {
+      "AWS profile": "Profil AWS",
+      "AWS profile (instead of keys)": "Profil AWS (zamiast kluczy)"
+     }
+    },
+    "strings": 913
+   },
+   "pt_BR": {
+    "chars": 24887,
+    "contexts": 27,
+    "name": "Português",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "nenhum"
+     },
+     "Accessibility": {
+      "Clear": "Limpar",
+      "Select all": "Selecionar tudo"
+     },
+     "AccountDialog": {
+      "AWS profile": "Perfil da AWS",
+      "AWS profile (instead of keys)": "Perfil da AWS (em vez de chaves)"
+     }
+    },
+    "strings": 913
+   },
+   "ru": {
+    "chars": 24628,
+    "contexts": 27,
+    "name": "Русский",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "нет"
+     },
+     "Accessibility": {
+      "Clear": "Очистить",
+      "Select all": "Выбрать все"
+     },
+     "AccountDialog": {
+      "AWS profile": "Профиль AWS",
+      "AWS profile (instead of keys)": "Профиль AWS (вместо ключей)"
+     }
+    },
+    "strings": 913
+   },
+   "th": {
+    "chars": 21946,
+    "contexts": 27,
+    "name": "ไทย",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "ไม่มี"
+     },
+     "Accessibility": {
+      "Clear": "ล้าง",
+      "Select all": "เลือกทั้งหมด"
+     },
+     "AccountDialog": {
+      "AWS profile": "โปรไฟล์ AWS",
+      "AWS profile (instead of keys)": "โปรไฟล์ AWS (แทนคีย์)"
+     }
+    },
+    "strings": 913
+   },
+   "tr": {
+    "chars": 23991,
+    "contexts": 27,
+    "name": "Türkçe",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "yok"
+     },
+     "Accessibility": {
+      "Clear": "Temizle",
+      "Select all": "Tümünü seç"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS profili",
+      "AWS profile (instead of keys)": "AWS profili (anahtar yerine)"
+     }
+    },
+    "strings": 913
+   },
+   "uk": {
+    "chars": 24791,
+    "contexts": 27,
+    "name": "Українська",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "немає"
+     },
+     "Accessibility": {
+      "Clear": "Очистити",
+      "Select all": "Вибрати все"
+     },
+     "AccountDialog": {
+      "AWS profile": "Профіль AWS",
+      "AWS profile (instead of keys)": "Профіль AWS (замість ключів)"
+     }
+    },
+    "strings": 913
+   },
+   "vi": {
+    "chars": 23229,
+    "contexts": 27,
+    "name": "Tiếng Việt",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "không có"
+     },
+     "Accessibility": {
+      "Clear": "Xóa",
+      "Select all": "Chọn tất cả"
+     },
+     "AccountDialog": {
+      "AWS profile": "Hồ sơ AWS",
+      "AWS profile (instead of keys)": "Hồ sơ AWS (thay cho khóa)"
+     }
+    },
+    "strings": 913
+   },
+   "zh": {
+    "chars": 12118,
+    "contexts": 27,
+    "name": "中文",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "无"
+     },
+     "Accessibility": {
+      "Clear": "清除",
+      "Select all": "全选"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS 配置文件",
+      "AWS profile (instead of keys)": "AWS 配置文件（代替密钥）"
+     }
+    },
+    "strings": 913
+   },
+   "zh_TW": {
+    "chars": 12085,
+    "contexts": 27,
+    "name": "繁體中文",
+    "rtl": false,
+    "sample": {
+     "": {
+      "none": "無"
+     },
+     "Accessibility": {
+      "Clear": "清除",
+      "Select all": "全選"
+     },
+     "AccountDialog": {
+      "AWS profile": "AWS 設定檔",
+      "AWS profile (instead of keys)": "AWS 設定檔（代替金鑰）"
+     }
+    },
+    "strings": 913
+   }
+  },
+  "resolve": {
+   "ES|C": "es",
+   "ES|de_AT": "es",
+   "ES|en_US": "es",
+   "ES|es_MX": "es",
+   "ES|he_IL": "es",
+   "ES|ja_JP": "es",
+   "ES|pt_BR": "es",
+   "ES|pt_PT": "es",
+   "ES|xx_YY": "es",
+   "ES|zh_CN": "es",
+   "ES|zh_HK": "es",
+   "ES|zh_MO": "es",
+   "auto|C": "en_US",
+   "auto|de_AT": "de",
+   "auto|en_US": "en_US",
+   "auto|es_MX": "es",
+   "auto|he_IL": "he",
+   "auto|ja_JP": "ja",
+   "auto|pt_BR": "pt_BR",
+   "auto|pt_PT": "pt_BR",
+   "auto|xx_YY": "en_US",
+   "auto|zh_CN": "zh",
+   "auto|zh_HK": "zh_TW",
+   "auto|zh_MO": "zh_TW",
+   "de_AT|C": "de",
+   "de_AT|de_AT": "de",
+   "de_AT|en_US": "de",
+   "de_AT|es_MX": "de",
+   "de_AT|he_IL": "de",
+   "de_AT|ja_JP": "de",
+   "de_AT|pt_BR": "de",
+   "de_AT|pt_PT": "de",
+   "de_AT|xx_YY": "de",
+   "de_AT|zh_CN": "de",
+   "de_AT|zh_HK": "de",
+   "de_AT|zh_MO": "de",
+   "en_GB|C": "en_US",
+   "en_GB|de_AT": "en_US",
+   "en_GB|en_US": "en_US",
+   "en_GB|es_MX": "en_US",
+   "en_GB|he_IL": "en_US",
+   "en_GB|ja_JP": "en_US",
+   "en_GB|pt_BR": "en_US",
+   "en_GB|pt_PT": "en_US",
+   "en_GB|xx_YY": "en_US",
+   "en_GB|zh_CN": "en_US",
+   "en_GB|zh_HK": "en_US",
+   "en_GB|zh_MO": "en_US",
+   "en_US|C": "en_US",
+   "en_US|de_AT": "en_US",
+   "en_US|en_US": "en_US",
+   "en_US|es_MX": "en_US",
+   "en_US|he_IL": "en_US",
+   "en_US|ja_JP": "en_US",
+   "en_US|pt_BR": "en_US",
+   "en_US|pt_PT": "en_US",
+   "en_US|xx_YY": "en_US",
+   "en_US|zh_CN": "en_US",
+   "en_US|zh_HK": "en_US",
+   "en_US|zh_MO": "en_US",
+   "en|C": "en_US",
+   "en|de_AT": "en_US",
+   "en|en_US": "en_US",
+   "en|es_MX": "en_US",
+   "en|he_IL": "en_US",
+   "en|ja_JP": "en_US",
+   "en|pt_BR": "en_US",
+   "en|pt_PT": "en_US",
+   "en|xx_YY": "en_US",
+   "en|zh_CN": "en_US",
+   "en|zh_HK": "en_US",
+   "en|zh_MO": "en_US",
+   "es_419|C": "es",
+   "es_419|de_AT": "es",
+   "es_419|en_US": "es",
+   "es_419|es_MX": "es",
+   "es_419|he_IL": "es",
+   "es_419|ja_JP": "es",
+   "es_419|pt_BR": "es",
+   "es_419|pt_PT": "es",
+   "es_419|xx_YY": "es",
+   "es_419|zh_CN": "es",
+   "es_419|zh_HK": "es",
+   "es_419|zh_MO": "es",
+   "fr_CA|C": "fr",
+   "fr_CA|de_AT": "fr",
+   "fr_CA|en_US": "fr",
+   "fr_CA|es_MX": "fr",
+   "fr_CA|he_IL": "fr",
+   "fr_CA|ja_JP": "fr",
+   "fr_CA|pt_BR": "fr",
+   "fr_CA|pt_PT": "fr",
+   "fr_CA|xx_YY": "fr",
+   "fr_CA|zh_CN": "fr",
+   "fr_CA|zh_HK": "fr",
+   "fr_CA|zh_MO": "fr",
+   "he|C": "he",
+   "he|de_AT": "he",
+   "he|en_US": "he",
+   "he|es_MX": "he",
+   "he|he_IL": "he",
+   "he|ja_JP": "he",
+   "he|pt_BR": "he",
+   "he|pt_PT": "he",
+   "he|xx_YY": "he",
+   "he|zh_CN": "he",
+   "he|zh_HK": "he",
+   "he|zh_MO": "he",
+   "ja_JP|C": "ja",
+   "ja_JP|de_AT": "ja",
+   "ja_JP|en_US": "ja",
+   "ja_JP|es_MX": "ja",
+   "ja_JP|he_IL": "ja",
+   "ja_JP|ja_JP": "ja",
+   "ja_JP|pt_BR": "ja",
+   "ja_JP|pt_PT": "ja",
+   "ja_JP|xx_YY": "ja",
+   "ja_JP|zh_CN": "ja",
+   "ja_JP|zh_HK": "ja",
+   "ja_JP|zh_MO": "ja",
+   "pt_BR|C": "pt_BR",
+   "pt_BR|de_AT": "pt_BR",
+   "pt_BR|en_US": "pt_BR",
+   "pt_BR|es_MX": "pt_BR",
+   "pt_BR|he_IL": "pt_BR",
+   "pt_BR|ja_JP": "pt_BR",
+   "pt_BR|pt_BR": "pt_BR",
+   "pt_BR|pt_PT": "pt_BR",
+   "pt_BR|xx_YY": "pt_BR",
+   "pt_BR|zh_CN": "pt_BR",
+   "pt_BR|zh_HK": "pt_BR",
+   "pt_BR|zh_MO": "pt_BR",
+   "pt_PT|C": "pt_BR",
+   "pt_PT|de_AT": "pt_BR",
+   "pt_PT|en_US": "pt_BR",
+   "pt_PT|es_MX": "pt_BR",
+   "pt_PT|he_IL": "pt_BR",
+   "pt_PT|ja_JP": "pt_BR",
+   "pt_PT|pt_BR": "pt_BR",
+   "pt_PT|pt_PT": "pt_BR",
+   "pt_PT|xx_YY": "pt_BR",
+   "pt_PT|zh_CN": "pt_BR",
+   "pt_PT|zh_HK": "pt_BR",
+   "pt_PT|zh_MO": "pt_BR",
+   "pt|C": "pt_BR",
+   "pt|de_AT": "pt_BR",
+   "pt|en_US": "pt_BR",
+   "pt|es_MX": "pt_BR",
+   "pt|he_IL": "pt_BR",
+   "pt|ja_JP": "pt_BR",
+   "pt|pt_BR": "pt_BR",
+   "pt|pt_PT": "pt_BR",
+   "pt|xx_YY": "pt_BR",
+   "pt|zh_CN": "pt_BR",
+   "pt|zh_HK": "pt_BR",
+   "pt|zh_MO": "pt_BR",
+   "xx|C": "en_US",
+   "xx|de_AT": "de",
+   "xx|en_US": "en_US",
+   "xx|es_MX": "es",
+   "xx|he_IL": "he",
+   "xx|ja_JP": "ja",
+   "xx|pt_BR": "pt_BR",
+   "xx|pt_PT": "pt_BR",
+   "xx|xx_YY": "en_US",
+   "xx|zh_CN": "zh",
+   "xx|zh_HK": "zh_TW",
+   "xx|zh_MO": "zh_TW",
+   "zh_CN|C": "zh",
+   "zh_CN|de_AT": "zh",
+   "zh_CN|en_US": "zh",
+   "zh_CN|es_MX": "zh",
+   "zh_CN|he_IL": "zh",
+   "zh_CN|ja_JP": "zh",
+   "zh_CN|pt_BR": "zh",
+   "zh_CN|pt_PT": "zh",
+   "zh_CN|xx_YY": "zh",
+   "zh_CN|zh_CN": "zh",
+   "zh_CN|zh_HK": "zh",
+   "zh_CN|zh_MO": "zh",
+   "zh_HK|C": "zh",
+   "zh_HK|de_AT": "zh",
+   "zh_HK|en_US": "zh",
+   "zh_HK|es_MX": "zh",
+   "zh_HK|he_IL": "zh",
+   "zh_HK|ja_JP": "zh",
+   "zh_HK|pt_BR": "zh",
+   "zh_HK|pt_PT": "zh",
+   "zh_HK|xx_YY": "zh",
+   "zh_HK|zh_CN": "zh",
+   "zh_HK|zh_HK": "zh",
+   "zh_HK|zh_MO": "zh",
+   "zh_MO|C": "zh",
+   "zh_MO|de_AT": "zh",
+   "zh_MO|en_US": "zh",
+   "zh_MO|es_MX": "zh",
+   "zh_MO|he_IL": "zh",
+   "zh_MO|ja_JP": "zh",
+   "zh_MO|pt_BR": "zh",
+   "zh_MO|pt_PT": "zh",
+   "zh_MO|xx_YY": "zh",
+   "zh_MO|zh_CN": "zh",
+   "zh_MO|zh_HK": "zh",
+   "zh_MO|zh_MO": "zh",
+   "zh_TW|C": "zh_TW",
+   "zh_TW|de_AT": "zh_TW",
+   "zh_TW|en_US": "zh_TW",
+   "zh_TW|es_MX": "zh_TW",
+   "zh_TW|he_IL": "zh_TW",
+   "zh_TW|ja_JP": "zh_TW",
+   "zh_TW|pt_BR": "zh_TW",
+   "zh_TW|pt_PT": "zh_TW",
+   "zh_TW|xx_YY": "zh_TW",
+   "zh_TW|zh_CN": "zh_TW",
+   "zh_TW|zh_HK": "zh_TW",
+   "zh_TW|zh_MO": "zh_TW",
+   "zh|C": "zh",
+   "zh|de_AT": "zh",
+   "zh|en_US": "zh",
+   "zh|es_MX": "zh",
+   "zh|he_IL": "zh",
+   "zh|ja_JP": "zh",
+   "zh|pt_BR": "zh",
+   "zh|pt_PT": "zh",
+   "zh|xx_YY": "zh",
+   "zh|zh_CN": "zh",
+   "zh|zh_HK": "zh",
+   "zh|zh_MO": "zh",
+   "|C": "en_US",
+   "|de_AT": "de",
+   "|en_US": "en_US",
+   "|es_MX": "es",
+   "|he_IL": "he",
+   "|ja_JP": "ja",
+   "|pt_BR": "pt_BR",
+   "|pt_PT": "pt_BR",
+   "|xx_YY": "en_US",
+   "|zh_CN": "zh",
+   "|zh_HK": "zh_TW",
+   "|zh_MO": "zh_TW"
+  }
+ },
+ "scenario": {
+  "available": [
+   [
+    "en_US",
+    "English"
+   ],
+   [
+    "ar",
+    "العربية"
+   ],
+   [
+    "de",
+    "Deutsch (meine)"
+   ],
+   [
+    "fr",
+    "Français"
+   ],
+   [
+    "pt_BR",
+    "Português"
+   ],
+   [
+    "ja",
+    "日本語"
+   ],
+   [
+    "xx_YY",
+    "Xish"
+   ]
+  ],
+  "choices": [
+   [
+    "en_US",
+    "English"
+   ],
+   [
+    "ar",
+    "العربية · Arabic"
+   ],
+   [
+    "fr",
+    "Français · French"
+   ],
+   [
+    "de",
+    "Deutsch (meine) · German"
+   ],
+   [
+    "ja",
+    "日本語 · Japanese"
+   ],
+   [
+    "pt_BR",
+    "Português · Portuguese (Brazil)"
+   ],
+   [
+    "xx_YY",
+    "Xish"
+   ]
+  ],
+  "english_names": [
+   "English",
+   "Arabic",
+   "French",
+   "German",
+   "Japanese",
+   "Portuguese (Brazil)",
+   "Xish"
+  ],
+  "language_names": {
+   "en_US": "English",
+   "ja": "Japanese",
+   "pt": "Portuguese (Brazil)",
+   "pt_BR": "Portuguese (Brazil)",
+   "xx_YY": "Xish",
+   "zh_TW": "English"
+  },
+  "languages": {
+   "ar": {
+    "chars": 6,
+    "contexts": 1,
+    "name": "العربية",
+    "rtl": true,
+    "sample": {
+     "App": {
+      "a": "app-ar"
+     }
+    },
+    "strings": 1
+   },
+   "de": {
+    "chars": 16,
+    "contexts": 3,
+    "name": "Deutsch (meine)",
+    "rtl": false,
+    "sample": {
+     "App": {
+      "a": "mine"
+     },
+     "Ext": {
+      "x": "ext1-x"
+     },
+     "Ext2": {
+      "y": "ext2-y"
+     }
+    },
+    "strings": 3
+   },
+   "fr": {
+    "chars": 13,
+    "contexts": 2,
+    "name": "Français",
+    "rtl": false,
+    "sample": {
+     "App": {
+      "a": "app-fr"
+     },
+     "Ext": {
+      "x": "fr-ext1"
+     }
+    },
+    "strings": 2
+   },
+   "ja": {
+    "chars": 0,
+    "contexts": 0,
+    "name": "日本語",
+    "rtl": false,
+    "sample": {},
+    "strings": 0
+   },
+   "pt_BR": {
+    "chars": 6,
+    "contexts": 1,
+    "name": "Português",
+    "rtl": false,
+    "sample": {
+     "App": {
+      "a": "app-pt"
+     }
+    },
+    "strings": 1
+   },
+   "xx_YY": {
+    "chars": 4,
+    "contexts": 1,
+    "name": "Xish",
+    "rtl": false,
+    "sample": {
+     "App": {
+      "a": "xish"
+     }
+    },
+    "strings": 1
+   }
+  },
+  "resolve": {
+   "ES|C": "en_US",
+   "ES|de_AT": "de",
+   "ES|en_US": "en_US",
+   "ES|es_MX": "en_US",
+   "ES|he_IL": "en_US",
+   "ES|ja_JP": "ja",
+   "ES|pt_BR": "pt_BR",
+   "ES|pt_PT": "pt_BR",
+   "ES|xx_YY": "xx_YY",
+   "ES|zh_CN": "en_US",
+   "ES|zh_HK": "en_US",
+   "ES|zh_MO": "en_US",
+   "auto|C": "en_US",
+   "auto|de_AT": "de",
+   "auto|en_US": "en_US",
+   "auto|es_MX": "en_US",
+   "auto|he_IL": "en_US",
+   "auto|ja_JP": "ja",
+   "auto|pt_BR": "pt_BR",
+   "auto|pt_PT": "pt_BR",
+   "auto|xx_YY": "xx_YY",
+   "auto|zh_CN": "en_US",
+   "auto|zh_HK": "en_US",
+   "auto|zh_MO": "en_US",
+   "de_AT|C": "de",
+   "de_AT|de_AT": "de",
+   "de_AT|en_US": "de",
+   "de_AT|es_MX": "de",
+   "de_AT|he_IL": "de",
+   "de_AT|ja_JP": "de",
+   "de_AT|pt_BR": "de",
+   "de_AT|pt_PT": "de",
+   "de_AT|xx_YY": "de",
+   "de_AT|zh_CN": "de",
+   "de_AT|zh_HK": "de",
+   "de_AT|zh_MO": "de",
+   "en_GB|C": "en_US",
+   "en_GB|de_AT": "en_US",
+   "en_GB|en_US": "en_US",
+   "en_GB|es_MX": "en_US",
+   "en_GB|he_IL": "en_US",
+   "en_GB|ja_JP": "en_US",
+   "en_GB|pt_BR": "en_US",
+   "en_GB|pt_PT": "en_US",
+   "en_GB|xx_YY": "en_US",
+   "en_GB|zh_CN": "en_US",
+   "en_GB|zh_HK": "en_US",
+   "en_GB|zh_MO": "en_US",
+   "en_US|C": "en_US",
+   "en_US|de_AT": "en_US",
+   "en_US|en_US": "en_US",
+   "en_US|es_MX": "en_US",
+   "en_US|he_IL": "en_US",
+   "en_US|ja_JP": "en_US",
+   "en_US|pt_BR": "en_US",
+   "en_US|pt_PT": "en_US",
+   "en_US|xx_YY": "en_US",
+   "en_US|zh_CN": "en_US",
+   "en_US|zh_HK": "en_US",
+   "en_US|zh_MO": "en_US",
+   "en|C": "en_US",
+   "en|de_AT": "en_US",
+   "en|en_US": "en_US",
+   "en|es_MX": "en_US",
+   "en|he_IL": "en_US",
+   "en|ja_JP": "en_US",
+   "en|pt_BR": "en_US",
+   "en|pt_PT": "en_US",
+   "en|xx_YY": "en_US",
+   "en|zh_CN": "en_US",
+   "en|zh_HK": "en_US",
+   "en|zh_MO": "en_US",
+   "es_419|C": "en_US",
+   "es_419|de_AT": "de",
+   "es_419|en_US": "en_US",
+   "es_419|es_MX": "en_US",
+   "es_419|he_IL": "en_US",
+   "es_419|ja_JP": "ja",
+   "es_419|pt_BR": "pt_BR",
+   "es_419|pt_PT": "pt_BR",
+   "es_419|xx_YY": "xx_YY",
+   "es_419|zh_CN": "en_US",
+   "es_419|zh_HK": "en_US",
+   "es_419|zh_MO": "en_US",
+   "fr_CA|C": "fr",
+   "fr_CA|de_AT": "fr",
+   "fr_CA|en_US": "fr",
+   "fr_CA|es_MX": "fr",
+   "fr_CA|he_IL": "fr",
+   "fr_CA|ja_JP": "fr",
+   "fr_CA|pt_BR": "fr",
+   "fr_CA|pt_PT": "fr",
+   "fr_CA|xx_YY": "fr",
+   "fr_CA|zh_CN": "fr",
+   "fr_CA|zh_HK": "fr",
+   "fr_CA|zh_MO": "fr",
+   "he|C": "en_US",
+   "he|de_AT": "de",
+   "he|en_US": "en_US",
+   "he|es_MX": "en_US",
+   "he|he_IL": "en_US",
+   "he|ja_JP": "ja",
+   "he|pt_BR": "pt_BR",
+   "he|pt_PT": "pt_BR",
+   "he|xx_YY": "xx_YY",
+   "he|zh_CN": "en_US",
+   "he|zh_HK": "en_US",
+   "he|zh_MO": "en_US",
+   "ja_JP|C": "ja",
+   "ja_JP|de_AT": "ja",
+   "ja_JP|en_US": "ja",
+   "ja_JP|es_MX": "ja",
+   "ja_JP|he_IL": "ja",
+   "ja_JP|ja_JP": "ja",
+   "ja_JP|pt_BR": "ja",
+   "ja_JP|pt_PT": "ja",
+   "ja_JP|xx_YY": "ja",
+   "ja_JP|zh_CN": "ja",
+   "ja_JP|zh_HK": "ja",
+   "ja_JP|zh_MO": "ja",
+   "pt_BR|C": "pt_BR",
+   "pt_BR|de_AT": "pt_BR",
+   "pt_BR|en_US": "pt_BR",
+   "pt_BR|es_MX": "pt_BR",
+   "pt_BR|he_IL": "pt_BR",
+   "pt_BR|ja_JP": "pt_BR",
+   "pt_BR|pt_BR": "pt_BR",
+   "pt_BR|pt_PT": "pt_BR",
+   "pt_BR|xx_YY": "pt_BR",
+   "pt_BR|zh_CN": "pt_BR",
+   "pt_BR|zh_HK": "pt_BR",
+   "pt_BR|zh_MO": "pt_BR",
+   "pt_PT|C": "pt_BR",
+   "pt_PT|de_AT": "pt_BR",
+   "pt_PT|en_US": "pt_BR",
+   "pt_PT|es_MX": "pt_BR",
+   "pt_PT|he_IL": "pt_BR",
+   "pt_PT|ja_JP": "pt_BR",
+   "pt_PT|pt_BR": "pt_BR",
+   "pt_PT|pt_PT": "pt_BR",
+   "pt_PT|xx_YY": "pt_BR",
+   "pt_PT|zh_CN": "pt_BR",
+   "pt_PT|zh_HK": "pt_BR",
+   "pt_PT|zh_MO": "pt_BR",
+   "pt|C": "pt_BR",
+   "pt|de_AT": "pt_BR",
+   "pt|en_US": "pt_BR",
+   "pt|es_MX": "pt_BR",
+   "pt|he_IL": "pt_BR",
+   "pt|ja_JP": "pt_BR",
+   "pt|pt_BR": "pt_BR",
+   "pt|pt_PT": "pt_BR",
+   "pt|xx_YY": "pt_BR",
+   "pt|zh_CN": "pt_BR",
+   "pt|zh_HK": "pt_BR",
+   "pt|zh_MO": "pt_BR",
+   "xx|C": "xx_YY",
+   "xx|de_AT": "xx_YY",
+   "xx|en_US": "xx_YY",
+   "xx|es_MX": "xx_YY",
+   "xx|he_IL": "xx_YY",
+   "xx|ja_JP": "xx_YY",
+   "xx|pt_BR": "xx_YY",
+   "xx|pt_PT": "xx_YY",
+   "xx|xx_YY": "xx_YY",
+   "xx|zh_CN": "xx_YY",
+   "xx|zh_HK": "xx_YY",
+   "xx|zh_MO": "xx_YY",
+   "zh_CN|C": "en_US",
+   "zh_CN|de_AT": "de",
+   "zh_CN|en_US": "en_US",
+   "zh_CN|es_MX": "en_US",
+   "zh_CN|he_IL": "en_US",
+   "zh_CN|ja_JP": "ja",
+   "zh_CN|pt_BR": "pt_BR",
+   "zh_CN|pt_PT": "pt_BR",
+   "zh_CN|xx_YY": "xx_YY",
+   "zh_CN|zh_CN": "en_US",
+   "zh_CN|zh_HK": "en_US",
+   "zh_CN|zh_MO": "en_US",
+   "zh_HK|C": "en_US",
+   "zh_HK|de_AT": "de",
+   "zh_HK|en_US": "en_US",
+   "zh_HK|es_MX": "en_US",
+   "zh_HK|he_IL": "en_US",
+   "zh_HK|ja_JP": "ja",
+   "zh_HK|pt_BR": "pt_BR",
+   "zh_HK|pt_PT": "pt_BR",
+   "zh_HK|xx_YY": "xx_YY",
+   "zh_HK|zh_CN": "en_US",
+   "zh_HK|zh_HK": "en_US",
+   "zh_HK|zh_MO": "en_US",
+   "zh_MO|C": "en_US",
+   "zh_MO|de_AT": "de",
+   "zh_MO|en_US": "en_US",
+   "zh_MO|es_MX": "en_US",
+   "zh_MO|he_IL": "en_US",
+   "zh_MO|ja_JP": "ja",
+   "zh_MO|pt_BR": "pt_BR",
+   "zh_MO|pt_PT": "pt_BR",
+   "zh_MO|xx_YY": "xx_YY",
+   "zh_MO|zh_CN": "en_US",
+   "zh_MO|zh_HK": "en_US",
+   "zh_MO|zh_MO": "en_US",
+   "zh_TW|C": "en_US",
+   "zh_TW|de_AT": "de",
+   "zh_TW|en_US": "en_US",
+   "zh_TW|es_MX": "en_US",
+   "zh_TW|he_IL": "en_US",
+   "zh_TW|ja_JP": "ja",
+   "zh_TW|pt_BR": "pt_BR",
+   "zh_TW|pt_PT": "pt_BR",
+   "zh_TW|xx_YY": "xx_YY",
+   "zh_TW|zh_CN": "en_US",
+   "zh_TW|zh_HK": "en_US",
+   "zh_TW|zh_MO": "en_US",
+   "zh|C": "en_US",
+   "zh|de_AT": "de",
+   "zh|en_US": "en_US",
+   "zh|es_MX": "en_US",
+   "zh|he_IL": "en_US",
+   "zh|ja_JP": "ja",
+   "zh|pt_BR": "pt_BR",
+   "zh|pt_PT": "pt_BR",
+   "zh|xx_YY": "xx_YY",
+   "zh|zh_CN": "en_US",
+   "zh|zh_HK": "en_US",
+   "zh|zh_MO": "en_US",
+   "|C": "en_US",
+   "|de_AT": "de",
+   "|en_US": "en_US",
+   "|es_MX": "en_US",
+   "|he_IL": "en_US",
+   "|ja_JP": "ja",
+   "|pt_BR": "pt_BR",
+   "|pt_PT": "pt_BR",
+   "|xx_YY": "xx_YY",
+   "|zh_CN": "en_US",
+   "|zh_HK": "en_US",
+   "|zh_MO": "en_US"
+  }
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "name": "العربية",
+ "rtl": true,
+ "strings": {
+  "App": {
+   "a": "app-ar"
+  }
+ }
+}

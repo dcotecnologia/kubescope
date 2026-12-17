@@ -1,0 +1,12 @@
+{
+ "name": "Deutsch",
+ "strings": {
+  "App": {
+   "a": "app-de",
+   "b": "b-de"
+  },
+  "Menu": {
+   "Open": "Öffnen"
+  }
+ }
+}
