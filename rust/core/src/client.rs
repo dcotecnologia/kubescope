@@ -50,10 +50,21 @@ struct State {
     failures: HashMap<String, (Instant, ClusterError)>,
 }
 
+/// What is read often and changes rarely, kept for a while.
+#[derive(Default)]
+pub(crate) struct Caches {
+    /// Namespaces come and go rarely: a list is not read every tick.
+    pub namespaces: HashMap<String, (Instant, Vec<String>)>,
+    /// metrics-server samples every 15 to 60 seconds, so asking more often only
+    /// repeats the same numbers. `None` when it is unavailable.
+    pub metrics: HashMap<(String, Option<String>), (Instant, Option<crate::pods::PodUsage>)>,
+}
+
 /// One client per context, made once and reused.
 pub struct Clusters {
     factory: Arc<Factory>,
     state: Mutex<State>,
+    pub(crate) caches: Mutex<Caches>,
 }
 
 impl Clusters {
@@ -69,6 +80,7 @@ impl Clusters {
         Self {
             factory: Arc::new(factory),
             state: Mutex::new(State::default()),
+            caches: Mutex::new(Caches::default()),
         }
     }
 
@@ -114,6 +126,8 @@ impl Clusters {
         let mut state = self.state.lock().await;
         state.clients.clear();
         state.failures.clear();
+        drop(state);
+        *self.caches.lock().await = Caches::default();
     }
 
     /// GET a path as JSON; a 401 is retried once with a new client.

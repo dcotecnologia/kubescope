@@ -4,6 +4,7 @@ pub mod client;
 pub mod login;
 pub mod logs;
 pub mod overview;
+pub mod pods;
 pub mod quantity;
 pub mod resources;
 

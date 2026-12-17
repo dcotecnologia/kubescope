@@ -13,7 +13,7 @@ http-body-util = "0.1"
 k8s-openapi = { version = "0.24", features = ["latest"] }
 kube = { version = "0.99", default-features = false, features = ["client", "config", "rustls-tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "process", "sync", "time"] }
 

@@ -11,7 +11,7 @@ use crate::client::Clusters;
 use crate::quantity::{format_age, parse_cpu, parse_memory};
 use crate::resources::REPLICATED_KINDS;
 
-const METRICS_PATH: &str = "/apis/metrics.k8s.io/v1beta1";
+pub(crate) const METRICS_PATH: &str = "/apis/metrics.k8s.io/v1beta1";
 /// The most recent events are the useful ones.
 pub const EVENT_LIMIT: usize = 200;
 
@@ -72,14 +72,14 @@ const SECTIONS: [(&str, &str); 4] = [
     ("workloads", "Workloads"),
 ];
 
-fn items(document: Option<&Value>) -> &[Value] {
+pub(crate) fn items(document: Option<&Value>) -> &[Value] {
     document
         .and_then(|d| d.get("items"))
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice)
 }
 
-fn text<'a>(value: &'a Value, pointer: &str) -> Option<&'a str> {
+pub(crate) fn text<'a>(value: &'a Value, pointer: &str) -> Option<&'a str> {
     value.pointer(pointer).and_then(Value::as_str)
 }
 
@@ -88,7 +88,7 @@ fn seconds_since(timestamp: Option<&str>, now: DateTime<Utc>) -> Option<f64> {
     Some((now - moment.with_timezone(&Utc)).num_milliseconds() as f64 / 1000.0)
 }
 
-fn item_age(item: &Value, now: DateTime<Utc>) -> String {
+pub(crate) fn item_age(item: &Value, now: DateTime<Utc>) -> String {
     seconds_since(text(item, "/metadata/creationTimestamp"), now)
         .map_or_else(|| "unknown".into(), format_age)
 }
