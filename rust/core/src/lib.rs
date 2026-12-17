@@ -1,12 +1,14 @@
 //! Kubernetes core of kubescope, ported from `kubescope.cluster`.
 
 pub mod client;
+pub mod kubeconfig;
 pub mod login;
 pub mod logs;
 pub mod overview;
 pub mod pods;
 pub mod quantity;
 pub mod resources;
+pub mod search;
 
 use kube::config::Kubeconfig;
 

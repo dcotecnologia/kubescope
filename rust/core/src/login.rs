@@ -76,6 +76,14 @@ pub type Runner = dyn Fn(Vec<String>) -> Pin<Box<dyn Future<Output = Result<Stri
 pub fn run_command(
     command: Vec<String>,
 ) -> Pin<Box<dyn Future<Output = Result<String, ClusterError>> + Send>> {
+    run_command_within(command, AWS_TIMEOUT)
+}
+
+/// Runs a real program and waits for it at most `timeout`.
+pub fn run_command_within(
+    command: Vec<String>,
+    timeout: Duration,
+) -> Pin<Box<dyn Future<Output = Result<String, ClusterError>> + Send>> {
     Box::pin(async move {
         let Some((program, arguments)) = command.split_first() else {
             return Err(ClusterError::Request("no command".into()));
@@ -84,7 +92,7 @@ pub fn run_command(
             .args(arguments)
             .kill_on_drop(true)
             .output();
-        let output = match tokio::time::timeout(AWS_TIMEOUT, run).await {
+        let output = match tokio::time::timeout(timeout, run).await {
             Err(_) => return Err(ClusterError::Request(format!("{program} timed out"))),
             Ok(Err(error)) => {
                 return Err(ClusterError::Request(format!(
