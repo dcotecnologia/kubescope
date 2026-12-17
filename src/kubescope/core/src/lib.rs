@@ -3,10 +3,12 @@
 pub mod about;
 pub mod ansi;
 pub mod app;
+pub mod cli;
 pub mod cli_cluster;
 pub mod client;
 pub mod commands;
 pub mod config;
+pub mod diagnostics;
 pub mod forwards;
 pub mod i18n;
 pub mod ini;

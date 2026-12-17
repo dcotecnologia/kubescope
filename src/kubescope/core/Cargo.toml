@@ -1,6 +1,6 @@
 [package]
 name = "kubescope-core"
-version = "0.1.0"
+version = "3.0.0"
 edition = "2024"
 license = "MIT"
 description = "Kubernetes core of kubescope"
