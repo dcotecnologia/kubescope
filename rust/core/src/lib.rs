@@ -8,6 +8,7 @@ pub mod overview;
 pub mod pods;
 pub mod quantity;
 pub mod resources;
+pub mod rows;
 pub mod search;
 
 use kube::config::Kubeconfig;

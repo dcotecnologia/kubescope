@@ -36,6 +36,44 @@ pub fn format_age(seconds: f64) -> String {
     format!("{}m", total / 60)
 }
 
+/// Inverse of `format_age`: "1h5m" in seconds; an age that is not one, such as
+/// "unknown", sorts last.
+pub fn age_seconds(age: &str) -> f64 {
+    let mut total = 0u64;
+    let mut seen = false;
+    let mut digits = String::new();
+    let mut last_rank = 0;
+    for c in age.trim().chars() {
+        if c.is_ascii_digit() {
+            digits.push(c);
+            continue;
+        }
+        let (rank, size) = match c {
+            'a' => (1, YEAR),
+            'd' => (2, DAY),
+            'h' => (3, 3600),
+            'm' => (4, 60),
+            's' => (5, 1),
+            _ => return f64::INFINITY,
+        };
+        // the units come once each, from the biggest to the smallest
+        if digits.is_empty() || rank <= last_rank {
+            return f64::INFINITY;
+        }
+        let Ok(number) = digits.parse::<u64>() else {
+            return f64::INFINITY;
+        };
+        total += number * size;
+        (seen, last_rank) = (true, rank);
+        digits.clear();
+    }
+    if !digits.is_empty() || !seen {
+        f64::INFINITY
+    } else {
+        total as f64
+    }
+}
+
 fn split_quantity(value: &str) -> Option<(f64, &str)> {
     let text = value.trim();
     let mut index = text.len();
@@ -105,6 +143,22 @@ mod tests {
             (-5.0, "0s"),
         ] {
             assert_eq!(format_age(seconds), text);
+        }
+    }
+
+    #[test]
+    fn an_age_reads_back_and_unknown_sorts_last() {
+        for seconds in [
+            45.0,
+            22.0 * 60.0,
+            4.0 * 3600.0 + 240.0,
+            3.0 * 86400.0 + 14400.0,
+            410.0 * 86400.0,
+        ] {
+            assert_eq!(age_seconds(&format_age(seconds)), seconds);
+        }
+        for text in ["unknown", "", "5", "5x", "1m1h", "h", "1h1h"] {
+            assert_eq!(age_seconds(text), f64::INFINITY, "{text}");
         }
     }
 
