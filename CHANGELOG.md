@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
-- A Rust workspace in `src/` with the first crate of the port, `kubescope-core`, that reads the kubeconfig contexts, builds the API path of a resource, keeps one client per context (signing in again after a 401, and not after a sign-in that just failed) lists the objects of a type, tells when a context needs a sign-in and with which command (AWS SSO or access keys, Google Cloud, Azure) reads the log of a container (the current run, the previous one or both), lists and shows resources of every kind the app knows (a Secret shows its keys, never its values) and builds the path of a custom resource, as the Python app does; nothing in the app uses it yet by @danilogco
+- A Rust workspace at the root with the first crate of the port, `kubescope-core`, that reads the kubeconfig contexts, builds the API path of a resource, keeps one client per context (signing in again after a 401, and not after a sign-in that just failed) lists the objects of a type, tells when a context needs a sign-in and with which command (AWS SSO or access keys, Google Cloud, Azure) reads the log of a container (the current run, the previous one or both), lists and shows resources of every kind the app knows (a Secret shows its keys, never its values) and builds the path of a custom resource, as the Python app does; nothing in the app uses it yet by @danilogco
 
 ## [2.14.1] - 2026-12-17
 

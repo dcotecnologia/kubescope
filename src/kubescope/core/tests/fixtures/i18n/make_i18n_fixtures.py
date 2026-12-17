@@ -1,6 +1,6 @@
 """Makes golden.json from the Python i18n of the app: the real languages of the
 app and the scenario of folders next to this file. Run from the root of the
-repository: .venv/bin/python -I src/core/tests/fixtures/i18n/make_i18n_fixtures.py
+repository: .venv/bin/python -I src/kubescope/core/tests/fixtures/i18n/make_i18n_fixtures.py
 """
 import json, os, pathlib, sys, types
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -8,7 +8,7 @@ sys.path.insert(0, "src")
 from kubescope import i18n
 from PySide6.QtCore import QLocale
 
-here = pathlib.Path("src/core/tests/fixtures/i18n")
+here = pathlib.Path("src/kubescope/core/tests/fixtures/i18n")
 scenario = here / "scenario"
 real_bundled = i18n.BUNDLED_DIRECTORY
 

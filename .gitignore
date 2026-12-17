@@ -230,4 +230,4 @@ src/kubescope/_commit.txt
 src/kubescope/assets/extensions/
 
 # Rust
-src/target/
+/target/

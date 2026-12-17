@@ -16,6 +16,7 @@ pub mod rows;
 pub mod search;
 pub mod settings;
 pub mod shortcuts;
+pub mod theme;
 pub mod writes;
 
 use kube::config::Kubeconfig;

@@ -11,6 +11,6 @@ Each case is a pair:
 and requires the same bytes. To make the pairs again, from the root of the
 repository, with the Python environment of the app:
 
-    .venv/bin/python -I src/core/tests/fixtures/settings/make_fixtures.py
+    .venv/bin/python -I src/kubescope/core/tests/fixtures/settings/make_fixtures.py
 
 It goes away with the Python code, once the migration is done; the pairs stay.
