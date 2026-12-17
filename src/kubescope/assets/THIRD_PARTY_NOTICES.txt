@@ -18,10 +18,10 @@ Packages
   charset-normalizer 3.5.3 - MIT
   durationpy 0.12 - MIT
   frozenlist 1.8.0 - Apache-2.0
-  idna 3.21 - BSD-3-Clause
+  idna 3.22 - BSD-3-Clause
   kubernetes 37.0.3 - Apache-2.0
-  kubescope-sdk 1.14.0 - MIT
-  multidict 7.2.1 - Apache-2.0
+  kubescope-sdk 1.15.1 - MIT
+  multidict 7.3.0 - Apache-2.0
   oauthlib 4.0.1 - BSD-3-Clause
   propcache 0.5.4 - Apache-2.0
   pydantic 2.14.4 - MIT
@@ -30,14 +30,14 @@ Packages
   pyside6-addons 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
   pyside6-essentials 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
   python-dateutil 4.0.0 - BSD-3-Clause
-  pyyaml 6.0.4 - MIT License
+  pyyaml 6.0.5 - MIT License
   requests 2.34.2 - Apache Software License
   requests-oauthlib 2.0.0 - BSD License
   shiboken6 6.12.1 - LGPL-3.0-only (Qt for Python and Qt)
   typing-extensions 4.16.0 - PSF-2.0
   typing-inspection 0.4.5 - MIT
   tzdata 2026.6 - Apache-2.0
-  urllib3 2.8.0 - MIT
+  urllib3 2.8.1 - MIT
   websocket-client 1.9.2 - Apache-2.0
   yarl 1.25.1 - Apache-2.0
 
@@ -2338,7 +2338,7 @@ frozenlist 1.8.0
 LICENSE: the same text as aiosignal 1.4.0 above.
 
 ==============================================================================
-idna 3.21
+idna 3.22
 ==============================================================================
 
 LICENSE.md:
@@ -2584,7 +2584,7 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-kubescope-sdk 1.14.0
+kubescope-sdk 1.15.1
 ==============================================================================
 
 LICENSE:
@@ -2612,7 +2612,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-multidict 7.2.1
+multidict 7.3.0
 ==============================================================================
 
 LICENSE: the same text as aiohttp 3.14.5 above.
@@ -3138,7 +3138,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 The above BSD License Applies to all code, even that also covered by Apache 2.0.
 
 ==============================================================================
-pyyaml 6.0.4
+pyyaml 6.0.5
 ==============================================================================
 
 LICENSE:
@@ -3432,7 +3432,7 @@ limitations under the License.
 LICENSE_APACHE: the same text as propcache 0.5.4 above.
 
 ==============================================================================
-urllib3 2.8.0
+urllib3 2.8.1
 ==============================================================================
 
 LICENSE.txt:
