@@ -29,7 +29,7 @@ pub mod paths;
 pub mod pods;
 pub(crate) mod pyish;
 pub use kubescope_sdk::quantity;
-pub mod redact;
+pub use kubescope_sdk::redact;
 pub mod replacement;
 pub mod resources;
 pub mod rows;
