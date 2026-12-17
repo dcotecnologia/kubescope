@@ -25,8 +25,9 @@ save a source, `.ui` or language file.
 The rewrite in Rust lives in `rust/`, a Cargo workspace next to the Python app,
 and nothing in the app uses it yet. It needs the Rust toolchain
 ([rustup](https://rustup.rs)); `make setup` does not install it. The Python
-commands above are not affected, and `make rust-build`, `make rust-lint`,
-`make rust-format` and `make rust-test` work on it alone.
+`Makefile` of this branch has only Rust targets: `make build`, `make lint`,
+`make format`, `make test` and `make clean`. The Python targets above (`run`,
+`dev`, `ui`, `i18n`, the packaging ones) are not in it.
 
 ## Extensions
 
@@ -51,8 +52,8 @@ Components guide of the SDK; add what is missing there, with its test.
 ## Checks
 
 ```bash
-make lint     # every pre-commit hook on all files, as CI runs them, and rust-lint (rustfmt and clippy, warnings are errors)
-make test     # pytest in 3 processes (TEST_WORKERS=n), must stay at 100% coverage (headless: QT_QPA_PLATFORM=offscreen), and rust-test
+make lint     # rustfmt in check mode and clippy, warnings are errors
+make test     # the tests of the Rust port, against a fake cluster
 make test-serial   # the same in one process, slower: the reference when a test fails only in parallel
 make ui       # leaves no diff in src/kubescope/ui
 make i18n     # leaves no untranslated texts in src/kubescope/languages
@@ -60,7 +61,7 @@ make i18n     # leaves no untranslated texts in src/kubescope/languages
 
 CI runs the same pre-commit hooks, the generated-UI check, and the tests on
 Python 3.15. A pull request must be green. CI does not build the Rust port yet,
-so run `make rust-lint` and `make rust-test` yourself when you touch `rust/`.
+so run `make lint` and `make test` yourself when you touch `rust/`.
 
 ## Commit messages
 
