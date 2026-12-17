@@ -6,12 +6,16 @@ license = "MIT"
 description = "Kubernetes core of kubescope, ported from Python"
 
 [dependencies]
-kube = { version = "0.99", default-features = false, features = ["client", "config", "rustls-tls"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+http = "1"
+http-body-util = "0.1"
 k8s-openapi = { version = "0.24", features = ["latest"] }
+kube = { version = "0.99", default-features = false, features = ["client", "config", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 serde_json = "1"
 thiserror = "2"
-http = "1"
-futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
-http-body-util = "0.1"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "process", "io-util", "sync", "time"] }
+tokio = { version = "1", features = ["macros", "process", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "net", "rt"] }

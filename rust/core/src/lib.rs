@@ -3,6 +3,8 @@
 pub mod client;
 pub mod login;
 pub mod logs;
+pub mod overview;
+pub mod quantity;
 pub mod resources;
 
 use kube::config::Kubeconfig;

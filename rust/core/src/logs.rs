@@ -181,7 +181,7 @@ fn log_or_nothing(read: Result<String, ClusterError>) -> Result<String, ClusterE
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::client::tests::clusters;
     use std::sync::atomic::AtomicUsize;
@@ -194,7 +194,7 @@ mod tests {
 
     /// Answers by what was asked: `(substring of the request line, code, body)`,
     /// first match wins. Records every request line.
-    async fn server(
+    pub(crate) async fn server(
         rules: Vec<(&'static str, u16, &'static str)>,
     ) -> (String, Arc<Mutex<Vec<String>>>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
