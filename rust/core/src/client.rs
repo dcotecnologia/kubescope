@@ -150,6 +150,41 @@ impl Clusters {
         query: &[(&str, &str)],
         accept: &str,
     ) -> Result<String, ClusterError> {
+        let call = Call {
+            method: http::Method::GET,
+            accept,
+            content_type: None,
+            body: None,
+        };
+        self.send(context, path, query, call).await
+    }
+
+    /// Send a request that is not a GET. Only `crate::writes` calls it, behind
+    /// the write mode.
+    pub(crate) async fn write(
+        &self,
+        context: &str,
+        method: http::Method,
+        path: &str,
+        body: Option<&Value>,
+        content_type: &str,
+    ) -> Result<String, ClusterError> {
+        let call = Call {
+            method,
+            accept: "application/json",
+            content_type: Some(content_type),
+            body,
+        };
+        self.send(context, path, &[], call).await
+    }
+
+    async fn send(
+        &self,
+        context: &str,
+        path: &str,
+        query: &[(&str, &str)],
+        call: Call<'_>,
+    ) -> Result<String, ClusterError> {
         let url = if query.is_empty() {
             path.to_string()
         } else {
@@ -159,11 +194,23 @@ impl Clusters {
                 .collect();
             format!("{path}?{}", pairs.join("&"))
         };
+        let payload = match call.body {
+            Some(document) => {
+                serde_json::to_vec(document).map_err(|e| ClusterError::Request(e.to_string()))?
+            }
+            None => Vec::new(),
+        };
         for attempt in 1..=2 {
             let client = self.client(context, attempt == 2).await?;
-            let request = http::Request::get(&url)
-                .header("Accept", accept)
-                .body(kube::client::Body::empty())
+            let mut builder = http::Request::builder()
+                .method(call.method.clone())
+                .uri(&url)
+                .header("Accept", call.accept);
+            if let Some(content_type) = call.content_type {
+                builder = builder.header("Content-Type", content_type);
+            }
+            let request = builder
+                .body(kube::client::Body::from(payload.clone()))
                 .map_err(|e| ClusterError::Request(e.to_string()))?;
             let response = match client.send(request).await {
                 Ok(response) => response,
@@ -187,6 +234,7 @@ impl Clusters {
                 .await
                 .map_err(|e| ClusterError::Request(e.to_string()))?
                 .to_bytes();
+            // a 401 means the request was not run, so it is safe to send again
             if status.as_u16() == 401 && attempt == 1 {
                 continue;
             }
@@ -231,6 +279,14 @@ impl Clusters {
         }
         Ok(document)
     }
+}
+
+/// What a request is, apart from where it goes.
+struct Call<'a> {
+    method: http::Method,
+    accept: &'a str,
+    content_type: Option<&'a str>,
+    body: Option<&'a Value>,
 }
 
 /// The cluster's own explanation of a refused request, as kubectl shows it.

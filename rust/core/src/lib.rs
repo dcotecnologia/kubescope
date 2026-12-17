@@ -1,6 +1,7 @@
 //! Kubernetes core of kubescope, ported from `kubescope.cluster`.
 
 pub mod client;
+pub mod commands;
 pub mod kubeconfig;
 pub mod login;
 pub mod logs;
@@ -10,6 +11,7 @@ pub mod quantity;
 pub mod resources;
 pub mod rows;
 pub mod search;
+pub mod writes;
 
 use kube::config::Kubeconfig;
 
@@ -23,6 +25,13 @@ pub enum ClusterError {
     /// The cluster refused or could not answer; carries its own message.
     #[error("{0}")]
     Request(String),
+    /// A change was asked for while the write mode is off: nothing was sent.
+    #[error("The write mode is off; turn it on in Settings to change a cluster")]
+    WriteModeOff,
+    /// The call itself is wrong (a kind that cannot be written, a number out of
+    /// range): nothing was sent.
+    #[error("{0}")]
+    Invalid(String),
 }
 
 /// Sort key matching Python's `(name.casefold(), name)`.
