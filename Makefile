@@ -1,8 +1,11 @@
 .DEFAULT_GOAL := help
 
 UV ?= uv
+CARGO ?= cargo
+# the Rust port: a Cargo workspace next to the Python app
+RUST_MANIFEST := rust/Cargo.toml
 
-.PHONY: help setup run changelog dev debug preview language screenshot store-screenshots designer ui i18n appimage deb rpm arch snap docker-build windows-remote lint format test test-serial qt-libs build clean
+.PHONY: help setup run changelog dev debug preview language screenshot store-screenshots designer ui i18n appimage deb rpm arch snap docker-build windows-remote lint format test test-serial qt-libs build clean rust-build rust-lint rust-format rust-test rust-clean
 
 help: ## List the available commands
 	@awk 'BEGIN { FS = ":.*##" } /^[a-zA-Z0-9_-]+:.*##/ { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -86,17 +89,17 @@ notices: ## Rewrite the third-party license notices from uv.lock (after changing
 changelog: ## Copy CHANGELOG.md into the package, where the app shows it (after editing it)
 	$(UV) run python tools/sync_changelog.py
 
-lint: ## Run every pre-commit hook on all files (ruff, pyright and the rest), as CI does
+lint: rust-lint ## Run every pre-commit hook on all files (ruff, pyright and the rest), as CI does, and the lint of the Rust port
 	$(UV) run --extra dev pre-commit run --all-files --show-diff-on-failure
 
-format: ## Fix lint issues and format the code with ruff
+format: rust-format ## Fix lint issues and format the code with ruff, and the Rust port with rustfmt
 	$(UV) run --extra dev ruff check --fix .
 	$(UV) run --extra dev ruff format .
 
 # the processes that share the tests, a file each at a time
 TEST_WORKERS ?= 3
 
-test: $(UI_PY) ## Run the tests in TEST_WORKERS processes (3 by default); make test TEST_WORKERS=1 runs them in one
+test: rust-test $(UI_PY) ## Run the tests in TEST_WORKERS processes (3 by default; make test TEST_WORKERS=1 runs them in one), and the tests of the Rust port
 	$(UV) run --extra dev pytest -q -n $(TEST_WORKERS) --dist loadfile
 
 test-serial: $(UI_PY) ## Run the tests one after the other, in a single process (slow, the reference)
@@ -115,5 +118,21 @@ ifeq ($(shell uname -s),Linux)
 	$(UV) run python tools/bundle_notices.py
 endif
 
-clean: ## Remove build artifacts and the test cache
+rust-build: ## Build the Rust port in release mode into rust/target/
+	$(CARGO) build --manifest-path $(RUST_MANIFEST) --workspace --release
+
+rust-lint: ## Check the format of the Rust port and run clippy, with every warning an error
+	$(CARGO) fmt --manifest-path $(RUST_MANIFEST) --all --check
+	$(CARGO) clippy --manifest-path $(RUST_MANIFEST) --workspace --all-targets -- -D warnings
+
+rust-format: ## Format the Rust port with rustfmt
+	$(CARGO) fmt --manifest-path $(RUST_MANIFEST) --all
+
+rust-test: ## Run the tests of the Rust port (no cluster needed: they use a fake one)
+	$(CARGO) test --manifest-path $(RUST_MANIFEST) --workspace
+
+rust-clean: ## Remove the build artifacts of the Rust port
+	$(CARGO) clean --manifest-path $(RUST_MANIFEST)
+
+clean: rust-clean ## Remove build artifacts and the test cache
 	rm -rf build dist .pytest_cache

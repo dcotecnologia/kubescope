@@ -20,6 +20,14 @@ Run the app against a cluster with `make run`, or without any cluster using fake
 data with `make preview`. `make dev` runs the app and restarts it every time you
 save a source, `.ui` or language file.
 
+### The Rust port
+
+The rewrite in Rust lives in `rust/`, a Cargo workspace next to the Python app,
+and nothing in the app uses it yet. It needs the Rust toolchain
+([rustup](https://rustup.rs)); `make setup` does not install it. The Python
+commands above are not affected, and `make rust-build`, `make rust-lint`,
+`make rust-format` and `make rust-test` work on it alone.
+
 ## Extensions
 
 A feature that is not for everyone is an extension, not part of the app. Write it against the
@@ -43,15 +51,16 @@ Components guide of the SDK; add what is missing there, with its test.
 ## Checks
 
 ```bash
-make lint     # every pre-commit hook on all files, as CI runs them
-make test     # pytest in 3 processes (TEST_WORKERS=n), must stay at 100% coverage (headless: QT_QPA_PLATFORM=offscreen)
+make lint     # every pre-commit hook on all files, as CI runs them, and rust-lint (rustfmt and clippy, warnings are errors)
+make test     # pytest in 3 processes (TEST_WORKERS=n), must stay at 100% coverage (headless: QT_QPA_PLATFORM=offscreen), and rust-test
 make test-serial   # the same in one process, slower: the reference when a test fails only in parallel
 make ui       # leaves no diff in src/kubescope/ui
 make i18n     # leaves no untranslated texts in src/kubescope/languages
 ```
 
 CI runs the same pre-commit hooks, the generated-UI check, and the tests on
-Python 3.15. A pull request must be green.
+Python 3.15. A pull request must be green. CI does not build the Rust port yet,
+so run `make rust-lint` and `make rust-test` yourself when you touch `rust/`.
 
 ## Commit messages
 
