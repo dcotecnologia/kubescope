@@ -1,5 +1,6 @@
 //! Kubernetes core of kubescope, ported from `kubescope.cluster`.
 
+pub mod about;
 pub mod ansi;
 pub mod app;
 pub mod cli_cluster;
@@ -25,6 +26,7 @@ pub mod search;
 pub mod settings;
 pub mod shortcuts;
 pub mod theme;
+pub mod updates;
 pub mod writes;
 
 use kube::config::Kubeconfig;
