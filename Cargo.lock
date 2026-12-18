@@ -483,7 +483,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1148,7 +1148,7 @@ dependencies = [
 [[package]]
 name = "kubescope-sdk"
 version = "2.0.0"
-source = "git+https://github.com/dcotecnologia/kubescope-sdk?branch=feat%2Frust-core#ae369ad2951f01b0709f6423302bb4670ac66f7a"
+source = "git+https://github.com/dcotecnologia/kubescope-sdk?branch=feat%2Frust-core#66640c59e18366d2ce286dc23180a73ff051815e"
 dependencies = [
  "regex",
  "serde_json",
@@ -1519,7 +1519,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1577,7 +1577,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1910,7 +1910,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

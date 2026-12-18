@@ -4,6 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Arc;
 use std::sync::OnceLock;
 
 use kubescope_core::loader::{ExtensionLoader, Session};
@@ -207,8 +208,8 @@ fn installed(folder: &Path, manifest: &str) -> Installed {
     }
 }
 
-fn make(extension: &Installed) -> Box<dyn Session> {
-    Box::new(Probe(ProbeContext::new(&extension.manifest.id, &["cli"])))
+fn make(extension: &Installed) -> Arc<dyn Session> {
+    Arc::new(Probe(ProbeContext::new(&extension.manifest.id, &["cli"])))
 }
 
 #[test]
@@ -239,10 +240,10 @@ fn a_real_extension_is_loaded_activated_and_unloaded() {
 fn an_extension_that_fails_keeps_its_first_line_and_does_not_stop_the_others() {
     let one = installed(built(), MANIFEST);
     let mut loader = ExtensionLoader::new();
-    let failing: &dyn Fn(&Installed) -> Box<dyn Session> = &|extension| {
+    let failing: &dyn Fn(&Installed) -> Arc<dyn Session> = &|extension| {
         let probe = ProbeContext::new(&extension.manifest.id, &["cli"]);
         kubescope_sdk::context::Settings::set(&probe, "fail", json!(true));
-        Box::new(Probe(probe))
+        Arc::new(Probe(probe))
     };
     let loaded = loader.load(&one, failing);
     assert_eq!(

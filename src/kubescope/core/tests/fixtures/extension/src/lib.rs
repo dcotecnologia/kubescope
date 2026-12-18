@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use kubescope_sdk::context::Context;
 
-fn start(context: &dyn Context) -> Result<(), String> {
+fn start(context: Arc<dyn Context>) -> Result<(), String> {
     if context.settings().get("fail").is_some() {
         return Err("it was told to fail\nsecond line".into());
     }

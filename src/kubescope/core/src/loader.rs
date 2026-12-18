@@ -13,6 +13,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use kubescope_sdk::context::Context;
@@ -23,7 +24,9 @@ use crate::redact::first_line;
 use crate::store::Installed;
 
 /// The context the app makes for one extension: what the SDK describes, and the
-/// way to take back everything the extension added.
+/// way to take back everything the extension added. The extension keeps a share of it
+/// in what it registers, so `close` must drop every one of those, or the extension
+/// would hold the context after its code is gone.
 pub trait Session: Context {
     /// Run the callbacks of `on_unload` and remove what the extension added.
     fn close(&self);
@@ -35,7 +38,7 @@ pub trait Session: Context {
 /// An extension the loader has seen.
 pub struct Loaded {
     pub installed: Installed,
-    session: Option<Box<dyn Session>>,
+    session: Option<Arc<dyn Session>>,
     /// Why it did not load; empty when it did.
     pub error: String,
     // dropped after the session: the code of the extension must outlive what it made
@@ -63,7 +66,7 @@ impl Drop for Loaded {
 }
 
 /// Makes the context of an extension.
-pub type MakeSession<'a> = dyn Fn(&Installed) -> Box<dyn Session> + 'a;
+pub type MakeSession<'a> = dyn Fn(&Installed) -> Arc<dyn Session> + 'a;
 
 /// The name of the library an `entry` names, and the function in it.
 pub fn split_entry(entry: &str) -> (String, String) {
@@ -178,7 +181,8 @@ impl ExtensionLoader {
             let result = match load_library(one) {
                 Ok((library, activate)) => {
                     let session = make(one);
-                    match activate(&*session) {
+                    let shared: Arc<dyn Context> = session.clone();
+                    match activate(shared) {
                         Ok(()) => Loaded {
                             installed: one.clone(),
                             session: Some(session),
