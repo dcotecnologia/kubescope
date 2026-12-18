@@ -42,6 +42,8 @@ mod ffi {
         fn set_picture(self: &MainWindow, name: &str, path: &str, width: i32) -> bool;
         fn set_visible(self: &MainWindow, name: &str, visible: bool) -> bool;
         fn set_health(self: &MainWindow, state: &str, tooltip: &str);
+        fn set_custom_frame(self: &MainWindow, custom: bool);
+        fn custom_frame(self: &MainWindow) -> bool;
         fn set_access(self: &MainWindow, text: &str, tone: &str, unlocked: bool, tip: &str);
         fn set_chevron_color(self: &MainWindow, color: &str);
         fn kubescope_ui_wake();
@@ -192,6 +194,17 @@ impl MainWindow {
     /// The badge in the footer: the access, its color, whether the padlock is open, the tip.
     pub fn set_access(&self, text: &str, tone: &str, unlocked: bool, tip: &str) {
         self.0.set_access(text, tone, unlocked, tip);
+    }
+
+    /// Draws the title bar of the window itself (with its own controls) or leaves it to the
+    /// system.
+    pub fn set_custom_frame(&self, custom: bool) {
+        self.0.set_custom_frame(custom);
+    }
+
+    /// Whether the window draws its own title bar.
+    pub fn custom_frame(&self) -> bool {
+        self.0.custom_frame()
     }
 
     /// The color of the arrows of the entries that fold a section.

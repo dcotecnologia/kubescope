@@ -48,6 +48,7 @@ fn main() {
             cc.file("cpp/theme.cpp");
             cc.file("cpp/icons.cpp");
             cc.file("cpp/kubescope/views/widgets.cpp");
+            cc.file("cpp/kubescope/views/window_frame.cpp");
             cc.include(&out);
             cc.include("cpp");
         })

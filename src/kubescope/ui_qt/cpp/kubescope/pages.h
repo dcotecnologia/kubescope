@@ -58,6 +58,10 @@ public:
     /// The badge in the footer: the name of the access, its color (`#rrggbb`), whether the
     /// padlock is open, and the tip.
     void set_access(rust::Str text, rust::Str tone, bool unlocked, rust::Str tip) const;
+    /// Draws the title bar of the window here (true), with its own controls, or leaves it
+    /// to the system (false).
+    void set_custom_frame(bool custom) const;
+    bool custom_frame() const;
     /// The page the stack shows.
     int current_page() const;
     /// Shows the window and runs the application until it closes; with a file name in

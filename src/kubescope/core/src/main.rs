@@ -83,6 +83,7 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
         &resources().join("assets/icon.png").to_string_lossy(),
         0,
     );
+    window.set_custom_frame(!settings.system_title_bar());
     let (text, tone, unlocked, tip) =
         window_style::access_badge(&themes, settings.write_mode(), &|text| text.to_string());
     window.set_access(&text, &tone, unlocked, &tip);

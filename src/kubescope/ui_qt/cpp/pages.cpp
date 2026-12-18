@@ -31,6 +31,7 @@ void report(const std::string &kind, const std::string &argument) {
 #include <QStyle>
 #include "kubescope/icons.h"
 #include "kubescope/views/widgets.h"
+#include "kubescope/views/window_frame.h"
 #include <QEasingCurve>
 #include <QMap>
 #include <QPropertyAnimation>
@@ -99,6 +100,7 @@ struct MainWindow::Impl {
     Ui_SettingsPage settings;
     HealthDot *health = nullptr;
     AccessBadge *access = nullptr;
+    WindowFrame *frame = nullptr;
     QMap<QString, NavChevron *> chevrons;  // the arrow of each button that folds a section
     Impl() {
         form.setupUi(&window);
@@ -112,6 +114,8 @@ struct MainWindow::Impl {
             policy.setHorizontalPolicy(QSizePolicy::Ignored);
             entry->setSizePolicy(policy);
         }
+        frame = new WindowFrame(&window, form.topBar, form.windowControls, form.minimizeButton,
+                                form.maximizeButton, form.windowCloseButton);
         access = new AccessBadge(form.appFooter);
         health = new HealthDot(form.topBar);
         form.topLayout->insertWidget(form.topLayout->indexOf(form.contextCombo), health);
@@ -389,6 +393,10 @@ bool MainWindow::set_visible(rust::Str name, bool visible) const {
 void MainWindow::set_access(rust::Str label, rust::Str tone, bool unlocked, rust::Str tip) const {
     impl_->access->show_access(text(label), QColor(text(tone)), unlocked, text(tip));
 }
+
+void MainWindow::set_custom_frame(bool custom) const { impl_->frame->set_custom(custom); }
+
+bool MainWindow::custom_frame() const { return impl_->frame->custom(); }
 
 void MainWindow::set_health(rust::Str state, rust::Str tooltip) const {
     impl_->health->set_state(text(state), text(tooltip));

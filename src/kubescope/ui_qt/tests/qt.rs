@@ -144,6 +144,12 @@ fn the_top_bar_and_the_menu_have_their_pieces() {
     assert!(window.set_icon("sidebarToggleButton", "sidebar-shown", "#4f5966", "#4f5966"));
     window.set_health("ok", "The cluster answers");
     window.set_chevron_color("#6b7380");
+    window.set_custom_frame(true);
+    assert!(window.custom_frame());
+    // the controls of its own title bar show only then
+    assert_eq!(window.is_visible("windowControls"), Some(true));
+    window.set_custom_frame(false);
+    assert_eq!(window.is_visible("windowControls"), Some(false));
     assert!(window.set_visible("noContextsBanner", false));
     window.set_access("Read-only", "#2f9e5b", false, "Resources in read-only mode");
     assert!(window.set_icon("updateButton", "update-current", "#6b7380", "#6b7380"));
