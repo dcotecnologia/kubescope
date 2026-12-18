@@ -281,6 +281,7 @@ from kubescope.views.shortcut_edit import ShortcutEdit
 from kubescope.views.sidebar_resizer import SidebarResizer
 from kubescope.views.sidebar_toggle import SidebarToggle
 from kubescope.views.table_sort import HeaderSorter
+from kubescope.views.theme_preview import ThemePreview
 from kubescope.views.welcome_page import Overlay, WelcomePage
 from kubescope.views.widgets import TabScrollArea
 from kubescope.views.window_frame import WindowFrame
@@ -1360,6 +1361,8 @@ class WorkloadWindow(QMainWindow):
         self.viewer_tabs.tabBar().hide()  # the top bar shows them
         self.settings_ui = Ui_SettingsPage()
         self.settings_ui.setupUi(ui.settingsHost)
+        self.theme_preview = ThemePreview(ui.settingsHost)  # the theme picked
+        self.settings_ui.appearanceForm.insertRow(1, "", self.theme_preview)
         self.settings_ui.contextsTable.setRowCount(0)
         self.settings_ui.saveButton.clicked.connect(self._save_preferences)
         self._settings_sections = QButtonGroup(self)
@@ -8250,6 +8253,7 @@ class WorkloadWindow(QMainWindow):
     def _update_theme_buttons(self) -> None:
         # the built-in themes are fixed; copy one with New theme to change it
         theme = self._selected_theme()
+        self.theme_preview.set_theme(theme)
         self.settings_ui.editThemeButton.setEnabled(not theme.builtin)
         # the themes that come with the app can be edited, but they stay
         self.settings_ui.deleteThemeButton.setEnabled(can_delete_theme(theme.id))
