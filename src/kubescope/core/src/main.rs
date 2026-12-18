@@ -59,25 +59,8 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    themes.set_theme(&settings.theme());
-    let (roles, disabled) = themes.palette();
-    kubescope_ui::apply_palette(&roles, &disabled);
     let window = kubescope_ui::MainWindow::new();
-    let theme = themes.active_theme().to_string();
-    let icons = |kind: &str, color: &str, name: &str| {
-        let path = std::env::temp_dir().join(format!("{}-{theme}-{name}.png", app::COMMAND));
-        kubescope_ui::write_icon(kind, color, &path);
-        path.to_string_lossy().replace('\\', "/")
-    };
-    window.set_style(&window_style::stylesheet(
-        &themes,
-        &window.style_template(),
-        settings.text_size(),
-        &icons,
-    ));
-    window_style::set_icons(&themes, &|button, shape, off, on| {
-        window.set_icon(button, shape, off, on)
-    });
+    apply_look(&window, &mut themes, &settings);
     window.wire_navigation();
     let window = Rc::new(window);
     window.set_picture(
@@ -85,10 +68,6 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
         &resources().join("assets/icon.png").to_string_lossy(),
         0,
     );
-    window.set_custom_frame(!settings.system_title_bar());
-    let (text, tone, unlocked, tip) =
-        window_style::access_badge(&themes, settings.write_mode(), &|text| text.to_string());
-    window.set_access(&text, &tone, unlocked, &tip);
     // the badge in the footer says it, so the note at the foot of the menu stays hidden
     window.set_visible("sidebarNote", false);
     window.set_visible("sidebarRule", false);
@@ -97,6 +76,7 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
     let options = settings_options(&mut themes);
     settings_page::load(window.as_ref(), &settings, &options, &|text| text.to_string());
     let settings = Rc::new(RefCell::new(settings));
+    let themes = Rc::new(RefCell::new(themes));
     connect_overview(&window, runtime, &themes, &settings);
     if let Ok(button) = std::env::var("KUBESCOPE_CLICK") {
         window.click(&button); // the screenshots use it to open a page
@@ -106,6 +86,34 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
         0 => ExitCode::SUCCESS,
         _ => ExitCode::FAILURE,
     }
+}
+
+/// Dresses the window the way the settings say: the palette, the style sheet and its icons,
+/// the frame, the arrows of the menu and the badge of the access.
+fn apply_look(window: &kubescope_ui::MainWindow, themes: &mut Themes, settings: &Settings) {
+    themes.set_theme(&settings.theme());
+    let (roles, disabled) = themes.palette();
+    kubescope_ui::apply_palette(&roles, &disabled);
+    let theme = themes.active_theme().to_string();
+    let icons = |kind: &str, color: &str, name: &str| {
+        let path = std::env::temp_dir().join(format!("{}-{theme}-{name}.png", app::COMMAND));
+        kubescope_ui::write_icon(kind, color, &path);
+        path.to_string_lossy().replace('\\', "/")
+    };
+    window.set_style(&window_style::stylesheet(
+        themes,
+        &window.style_template(),
+        settings.text_size(),
+        &icons,
+    ));
+    window_style::set_icons(themes, &|button, shape, off, on| {
+        window.set_icon(button, shape, off, on)
+    });
+    window.set_chevron_color(&themes.themed("#6b7380", false));
+    window.set_custom_frame(!settings.system_title_bar());
+    let (text, tone, unlocked, tip) =
+        window_style::access_badge(themes, settings.write_mode(), &|text| text.to_string());
+    window.set_access(&text, &tone, unlocked, &tip);
 }
 
 /// The lists the combo boxes of the Settings page offer.
@@ -131,11 +139,10 @@ fn settings_options(themes: &mut Themes) -> settings_page::Options {
 fn connect_overview(
     window: &Rc<kubescope_ui::MainWindow>,
     runtime: &tokio::runtime::Handle,
-    themes: &Themes,
+    themes: &Rc<RefCell<Themes>>,
     settings: &Rc<RefCell<Settings>>,
 ) {
     kubescope_ui::inbox::install(window);
-    window.set_chevron_color(&themes.themed("#6b7380", false));
     let clusters = Arc::new(Clusters::new());
     let (contexts, current) = list_contexts().unwrap_or_default();
     let selected = overview_page::show_contexts(window.as_ref(), &contexts, current.as_deref());
@@ -169,9 +176,11 @@ fn connect_overview(
     load(window.as_ref());
     set_titles(window.as_ref(), 0, "navOverview");
     let settings = Rc::clone(settings);
+    let themes = Rc::clone(themes);
     kubescope_ui::inbox::on_event(move |window, kind, argument| match kind {
         "save" => {
             let result = settings_page::save(window, &mut settings.borrow_mut());
+            apply_look(window, &mut themes.borrow_mut(), &settings.borrow());
             window.set_text(
                 "settingsHost/noticeLabel",
                 &match result {
