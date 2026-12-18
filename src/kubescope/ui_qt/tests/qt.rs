@@ -209,6 +209,15 @@ fn tables_and_lists_take_and_give_back_their_cells() {
     assert_eq!(window.table_cell("settingsHost/contextsTable", 1, 3), "0");
     assert_eq!(window.table_rows("noSuchTable"), None);
     let files = vec!["/a".to_string(), "/b".to_string()];
+    assert_eq!(
+        window.filter_table("settingsHost/contextsTable", "ali"),
+        Some(1)
+    );
+    assert_eq!(
+        window.filter_table("settingsHost/contextsTable", ""),
+        Some(2)
+    );
+    assert_eq!(window.filter_table("noSuchTable", "x"), None);
     assert!(window.set_list("settingsHost/kubeconfigList", &files));
     assert_eq!(window.list_items("settingsHost/kubeconfigList"), files);
 }

@@ -415,6 +415,15 @@ void MainWindow::watch_events() const {
     if (auto *save = find_in<QAbstractButton>(impl_->window, "settingsHost/saveButton")) {
         QObject::connect(save, &QAbstractButton::clicked, &impl_->window, []() { report("save", ""); });
     }
+    if (auto *search = impl_->window.findChild<QLineEdit *>("searchInput")) {
+        QObject::connect(search, &QLineEdit::textChanged, &impl_->window,
+                         [](const QString &words) { report("filter", words.toStdString()); });
+    }
+    if (auto *space = impl_->window.findChild<QComboBox *>("namespaceCombo")) {
+        QObject::connect(space, &QComboBox::activated, &impl_->window, [space](int index) {
+            report("namespace", space->itemText(index).toStdString());
+        });
+    }
     if (auto *reset = find_in<QAbstractButton>(impl_->window, "settingsHost/shortcutsResetButton")) {
         QObject::connect(reset, &QAbstractButton::clicked, &impl_->window, []() { report("reset_shortcuts", ""); });
     }
@@ -454,6 +463,25 @@ void MainWindow::set_shimmer(rust::Str accent, rust::Str bars, rust::Str words, 
     impl_->shimmer_animated = animated;
 }
 
+int MainWindow::filter_table(rust::Str name, rust::Str words) const {
+    auto *table = find_in<QTableWidget>(impl_->window, text(name));
+    if (table == nullptr) {
+        return -1;
+    }
+    const QString needle = text(words).trimmed();
+    int shown = 0;
+    for (int row = 0; row < table->rowCount(); ++row) {
+        bool match = needle.isEmpty();
+        for (int column = 0; !match && column < table->columnCount(); ++column) {
+            auto *item = table->item(row, column);
+            match = item != nullptr && item->text().contains(needle, Qt::CaseInsensitive);
+        }
+        table->setRowHidden(row, !match);
+        shown += match ? 1 : 0;
+    }
+    return shown;
+}
+
 bool MainWindow::set_headers(rust::Str name, const rust::Vec<rust::String> &labels) const {
     auto *table = find_in<QTableWidget>(impl_->window, text(name));
     if (table == nullptr) {
@@ -464,6 +492,8 @@ bool MainWindow::set_headers(rust::Str name, const rust::Vec<rust::String> &labe
         heads << text(rust::Str(label));
     }
     table->setColumnCount(heads.size());
+    table->setProperty("sortable", true);
+    table->setSortingEnabled(false);
     table->setHorizontalHeaderLabels(heads);
     table->horizontalHeader()->setStretchLastSection(false);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
@@ -480,6 +510,8 @@ bool MainWindow::set_table(rust::Str name, const rust::Vec<rust::String> &cells,
         return false;
     }
     const int rows = static_cast<int>(cells.size()) / columns;
+    const bool sortable = table->property("sortable").toBool();
+    table->setSortingEnabled(false);
     table->clearContents();
     table->setRowCount(rows);
     for (int row = 0; row < rows; ++row) {
@@ -505,6 +537,7 @@ bool MainWindow::set_table(rust::Str name, const rust::Vec<rust::String> &cells,
         }
     }
     table->setTextElideMode(Qt::ElideMiddle);
+    table->setSortingEnabled(sortable);
     return true;
 }
 

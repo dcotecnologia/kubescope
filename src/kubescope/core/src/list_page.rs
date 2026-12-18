@@ -214,6 +214,8 @@ pub trait Table {
     fn set_table(&self, name: &str, cells: &[String], columns: i32) -> bool;
     fn set_loading(&self, name: &str, loading: bool) -> bool;
     fn set_text(&self, name: &str, text: &str) -> bool;
+    fn filter_table(&self, name: &str, words: &str) -> Option<usize>;
+    fn table_rows(&self, name: &str) -> Option<usize>;
     fn set_visible(&self, name: &str, visible: bool) -> bool;
     fn set_empty_message(&self, name: &str, message: &str) -> bool;
 }
@@ -233,6 +235,14 @@ impl Table for kubescope_ui::MainWindow {
 
     fn set_text(&self, name: &str, text: &str) -> bool {
         kubescope_ui::MainWindow::set_text(self, name, text)
+    }
+
+    fn filter_table(&self, name: &str, words: &str) -> Option<usize> {
+        kubescope_ui::MainWindow::filter_table(self, name, words)
+    }
+
+    fn table_rows(&self, name: &str) -> Option<usize> {
+        kubescope_ui::MainWindow::table_rows(self, name)
     }
 
     fn set_visible(&self, name: &str, visible: bool) -> bool {
@@ -265,6 +275,7 @@ pub fn show_rows(
     source: Source,
     name: &str,
     rows: &[Vec<String>],
+    words: &str,
     translate: &dyn Fn(&str) -> String,
 ) {
     let labels = headers(source, translate);
@@ -278,6 +289,25 @@ pub fn show_rows(
         TABLE,
         &if rows.is_empty() {
             translate("Nothing to show here")
+        } else {
+            String::new()
+        },
+    );
+    if !words.trim().is_empty() {
+        filter(table, name, words, translate);
+    }
+}
+
+/// Hides the rows that do not hold the words and says how many stay.
+pub fn filter(table: &dyn Table, name: &str, words: &str, translate: &dyn Fn(&str) -> String) {
+    let total = table.table_rows(TABLE).unwrap_or(0);
+    let shown = table.filter_table(TABLE, words).unwrap_or(0);
+    table.set_text("summaryLabel", &format!("{shown} of {total} {name}"));
+    let empty = total > 0 && shown == 0;
+    table.set_empty_message(
+        TABLE,
+        &if empty {
+            translate("Nothing matches the filter")
         } else {
             String::new()
         },
@@ -324,6 +354,12 @@ mod tests {
         }
         fn set_visible(&self, _: &str, _: bool) -> bool {
             true
+        }
+        fn filter_table(&self, _: &str, words: &str) -> Option<usize> {
+            Some(usize::from(words == "app"))
+        }
+        fn table_rows(&self, _: &str) -> Option<usize> {
+            Some(2)
         }
         fn set_empty_message(&self, _: &str, message: &str) -> bool {
             *self.message.borrow_mut() = message.to_string();
@@ -379,6 +415,7 @@ mod tests {
             Source::Resources("ConfigMap"),
             "Config Maps",
             &resource_rows(&[row("app", &["2"])], 3),
+            "",
             &same,
         );
         assert_eq!(*table.summary.borrow(), "1 of 1 Config Maps");
@@ -443,6 +480,16 @@ mod tests {
     }
 
     #[test]
+    fn the_filter_says_how_many_rows_stay() {
+        let table = Fake::default();
+        filter(&table, "Pods", "app", &same);
+        assert_eq!(*table.summary.borrow(), "1 of 2 Pods");
+        filter(&table, "Pods", "zzz", &same);
+        assert_eq!(*table.summary.borrow(), "0 of 2 Pods");
+        assert_eq!(*table.message.borrow(), "Nothing matches the filter");
+    }
+
+    #[test]
     fn a_list_without_rows_says_so() {
         let table = Fake::default();
         show_rows(
@@ -450,6 +497,7 @@ mod tests {
             Source::Resources("ConfigMap"),
             "Config Maps",
             &[],
+            "",
             &same,
         );
         assert_eq!(*table.message.borrow(), "Nothing to show here");

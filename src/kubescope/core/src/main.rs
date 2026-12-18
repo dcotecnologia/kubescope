@@ -186,7 +186,11 @@ fn connect_overview(
     // the list the page shows, when a list is what it shows
     let open_list: Rc<RefCell<Option<(list_page::Source, &'static str)>>> =
         Rc::new(RefCell::new(None));
+    let namespace: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+    let words: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     let load_list = {
+        let namespace = Rc::clone(&namespace);
+        let words = Rc::clone(&words);
         let selected = Rc::clone(&selected);
         let open_list = Rc::clone(&open_list);
         let runtime = list_runtime;
@@ -198,11 +202,22 @@ fn connect_overview(
             };
             list_page::show_loading(window, source, &|text| text.into());
             let clusters = Arc::clone(&list_clusters);
+            let chosen = namespace.borrow().clone();
+            let typed = words.borrow().clone();
             runtime.spawn(async move {
-                let rows = read_list(&clusters, &context, source).await;
+                let rows = read_list(&clusters, &context, source, chosen.as_deref()).await;
                 kubescope_ui::inbox::post(move |window| match rows {
-                    Ok(rows) => {
-                        list_page::show_rows(window, source, name, &rows, &|text| text.into());
+                    Ok((namespaces, rows)) => {
+                        let mut choices = vec!["All namespaces".to_string()];
+                        choices.extend(namespaces);
+                        window.set_choices(
+                            "namespaceCombo",
+                            &choices,
+                            chosen.as_deref().unwrap_or("All namespaces"),
+                        );
+                        list_page::show_rows(window, source, name, &rows, &typed, &|text| {
+                            text.into()
+                        });
                     }
                     Err(error) => {
                         let banner =
@@ -242,9 +257,20 @@ fn connect_overview(
             load(window);
         }
         "refresh" => load_list(window),
+        "filter" => {
+            *words.borrow_mut() = argument.to_string();
+            if let Some((_, name)) = *open_list.borrow() {
+                list_page::filter(window, name, argument, &|text| text.into());
+            }
+        }
+        "namespace" => {
+            *namespace.borrow_mut() = (argument != "All namespaces").then(|| argument.to_string());
+            load_list(window);
+        }
         "page" => {
             let (page, button) = argument.split_once(':').unwrap_or((argument, ""));
             set_titles(window, page.parse().unwrap_or(0), button);
+            *namespace.borrow_mut() = None;
             *open_list.borrow_mut() = if page == "1" {
                 list_page::source_of(button).zip(page_titles::list_name(button))
             } else {
@@ -262,16 +288,23 @@ async fn read_list(
     clusters: &Clusters,
     context: &str,
     source: list_page::Source,
-) -> Result<Vec<Vec<String>>, kubescope_core::ClusterError> {
+    namespace: Option<&str>,
+) -> Result<(Vec<String>, Vec<Vec<String>>), kubescope_core::ClusterError> {
     Ok(match source {
-        list_page::Source::Pods => list_page::pod_rows(&clusters.pods(context, None).await?.1),
+        list_page::Source::Pods => {
+            let (names, pods) = clusters.pods(context, namespace).await?;
+            (names, list_page::pod_rows(&pods))
+        }
         list_page::Source::Workloads(kind) => {
-            list_page::workload_rows(&clusters.workloads(context, None, Some(&[kind])).await?.1)
+            let (names, rows) = clusters
+                .workloads(context, namespace, Some(&[kind]))
+                .await?;
+            (names, list_page::workload_rows(&rows))
         }
         list_page::Source::Resources(kind) => {
-            let rows = clusters.cluster_resources(context, None, kind).await?.1;
+            let (names, rows) = clusters.cluster_resources(context, namespace, kind).await?;
             let columns = list_page::headers(source, &|text| text.into()).len();
-            list_page::resource_rows(&rows, columns)
+            (names, list_page::resource_rows(&rows, columns))
         }
     })
 }

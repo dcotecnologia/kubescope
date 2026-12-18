@@ -53,6 +53,7 @@ mod ffi {
             check_column: i32,
             read_only: i32,
         ) -> bool;
+        fn filter_table(self: &MainWindow, name: &str, words: &str) -> i32;
         fn set_headers(self: &MainWindow, name: &str, labels: &Vec<String>) -> bool;
         fn table_cell(self: &MainWindow, name: &str, row: i32, column: i32) -> String;
         fn table_rows(self: &MainWindow, name: &str) -> i32;
@@ -237,6 +238,11 @@ impl MainWindow {
     ) -> bool {
         self.0
             .set_table(name, &cells.to_vec(), columns, check_column, read_only)
+    }
+
+    /// Hides the rows of a table where no cell holds the words; the rows that stay.
+    pub fn filter_table(&self, name: &str, words: &str) -> Option<usize> {
+        usize::try_from(self.0.filter_table(name, words)).ok()
     }
 
     /// Sets the columns of a table and what their headers say.

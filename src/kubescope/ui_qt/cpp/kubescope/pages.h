@@ -62,6 +62,8 @@ public:
     bool set_table(rust::Str name, const rust::Vec<rust::String> &cells, int columns, int check_column,
                    int read_only) const;
     /// Sets the columns of a table and what their headers say.
+    /// Hides the rows of a table where no cell holds the words; the rows that stay, -1 without table.
+    int filter_table(rust::Str name, rust::Str words) const;
     bool set_headers(rust::Str name, const rust::Vec<rust::String> &labels) const;
     rust::String table_cell(rust::Str name, int row, int column) const;
     int table_rows(rust::Str name) const;
