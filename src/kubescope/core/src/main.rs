@@ -643,6 +643,11 @@ fn connect_overview(
                 window.set_choices("namespaceCombo", &regions, &first);
             }
             *ext_region.borrow_mut() = first;
+            let actions: Vec<(String, String)> = table
+                .as_ref()
+                .map(|t| t.actions.iter().map(|a| (a.id.clone(), a.label.clone())).collect())
+                .unwrap_or_default();
+            window.set_row_actions(&actions);
             *ext_page.borrow_mut() = table;
             let title = if page.spec.group.is_empty() {
                 page.spec.title.clone()
@@ -717,7 +722,31 @@ fn connect_overview(
             let _ = forwards::save(&items);
             show_forwards(window, &items);
         }
-        "logs" => {
+        "row_action" if ext_page.borrow().is_some() && open_list.borrow().is_none() => {
+            let Some((action, key)) = argument.split_once('|') else {
+                return;
+            };
+            let Some(act) = ext_page.borrow().as_ref().and_then(|p| p.act.clone()) else {
+                return;
+            };
+            let (action, key) = (action.to_string(), key.to_string());
+            let region = ext_region.borrow().clone();
+            ext_details_runtime.spawn_blocking(move || {
+                let result = act(&action, &key, &region);
+                kubescope_ui::inbox::post(move |window| match result {
+                    Ok((title, text)) => {
+                        window.set_text("viewerHost/sampleText", &text);
+                        window.show_page(3, "viewerHost/viewerTabs", 0, &title);
+                        set_titles(window, 3, "");
+                    }
+                    Err(error) => {
+                        window.set_text("noticeLabel", &error);
+                    }
+                });
+            });
+        }
+        "logs" | "row_action" => {
+            let argument = argument.strip_prefix("logs|").unwrap_or(argument);
             let (Some(context), Some((kind, namespace, name))) = (
                 selected.borrow().clone(),
                 list_page::parse_key(argument)
@@ -780,6 +809,11 @@ fn connect_overview(
             set_titles(window, page.parse().unwrap_or(0), button);
             *namespace.borrow_mut() = None;
             *ext_page.borrow_mut() = None;
+            window.set_row_actions(&if button == "navPods" {
+                vec![("logs".to_string(), "Logs".to_string())]
+            } else {
+                Vec::new()
+            });
             if page == "5" {
                 show_forwards(window, &forwards::load());
             }

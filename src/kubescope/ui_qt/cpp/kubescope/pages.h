@@ -33,6 +33,7 @@ public:
     bool add_extension_entry(rust::Str section, rust::Str group, rust::Str title, rust::Str id) const;
     bool set_info_grid(rust::Str name, const rust::Vec<rust::String> &titles, const rust::Vec<rust::String> &values,
                        const rust::Vec<int> &spans) const;
+    bool set_row_actions(const rust::Vec<rust::String> &ids, const rust::Vec<rust::String> &labels) const;
     int enable_pin_menus() const;
     bool set_pins(const rust::Vec<rust::String> &keys, const rust::Vec<rust::String> &titles,
                   const rust::Vec<rust::String> &buttons) const;

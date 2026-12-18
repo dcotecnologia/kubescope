@@ -1,6 +1,7 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QTextDocument>
 #include <QRegularExpression>
 #include <QGridLayout>
 #include <QAbstractSpinBox>
@@ -656,6 +657,47 @@ bool MainWindow::set_info_grid(rust::Str name, const rust::Vec<rust::String> &ti
     return true;
 }
 
+bool MainWindow::set_row_actions(const rust::Vec<rust::String> &ids, const rust::Vec<rust::String> &labels) const {
+    auto *table = impl_->window.findChild<QTableWidget *>("workloadTable");
+    if (table == nullptr) {
+        return false;
+    }
+    QStringList list;
+    for (std::size_t index = 0; index < ids.size() && index < labels.size(); ++index) {
+        list << text(rust::Str(ids[index])) + "\t" + text(rust::Str(labels[index]));
+    }
+    table->setProperty("row_actions", list);
+    if (!table->property("row_menu").toBool()) {
+        table->setProperty("row_menu", true);
+        table->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(table, &QWidget::customContextMenuRequested, table, [this, table](const QPoint &where) {
+            const int row = table->rowAt(where.y());
+            auto *item = row < 0 ? nullptr : table->item(row, 0);
+            if (item == nullptr) {
+                return;
+            }
+            table->selectRow(row);
+            QMenu menu(&impl_->window);
+            auto *details = menu.addAction("Details");
+            QMap<QAction *, QString> chosen;
+            for (const QString &entry : table->property("row_actions").toStringList()) {
+                const auto parts = entry.split('\t');
+                if (parts.size() == 2) {
+                    chosen.insert(menu.addAction(parts[1]), parts[0]);
+                }
+            }
+            auto *picked = menu.exec(table->viewport()->mapToGlobal(where));
+            const std::string key = item->data(Qt::UserRole).toString().toStdString();
+            if (picked == details) {
+                report("details", key);
+            } else if (picked != nullptr && chosen.contains(picked)) {
+                report("row_action", chosen.value(picked).toStdString() + "|" + key);
+            }
+        });
+    }
+    return true;
+}
+
 int MainWindow::enable_pin_menus() const {
     int found = 0;
     for (auto *button : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
@@ -826,6 +868,7 @@ bool MainWindow::add_chat_panel(rust::Str title) const {
             return;
         }
         transcript->append("<p><b>You</b><br>" + question.toHtmlEscaped() + "</p>");
+        transcript->append("<p><i>Gabi is thinking...</i></p>");
         input->clear();
         send->setEnabled(false);
         report("chat_ask", question.toStdString());
@@ -862,8 +905,11 @@ bool MainWindow::show_chat_answer(rust::Str text_in, bool failed) const {
     if (transcript == nullptr) {
         return false;
     }
-    const QString shown = text(text_in).toHtmlEscaped().replace("\n", "<br>");
-    transcript->append(QString("<p><b>%1</b><br>%2</p>").arg(failed ? "Problem" : "Gabi", shown));
+    // the answer is markdown (lists, code, bold): drawn as such
+    QTextDocument markdown;
+    markdown.setMarkdown(text(text_in));
+    transcript->append(QString("<p><b>%1</b></p>").arg(failed ? "Problem" : "Gabi"));
+    transcript->append(failed ? text(text_in).toHtmlEscaped() : markdown.toHtml());
     if (send != nullptr) {
         send->setEnabled(true);
     }

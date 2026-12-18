@@ -25,6 +25,7 @@ mod ffi {
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn add_extension_entry(self: &MainWindow, section: &str, group: &str, title: &str, id: &str) -> bool;
         fn set_info_grid(self: &MainWindow, name: &str, titles: &Vec<String>, values: &Vec<String>, spans: &Vec<i32>) -> bool;
+        fn set_row_actions(self: &MainWindow, ids: &Vec<String>, labels: &Vec<String>) -> bool;
         fn enable_pin_menus(self: &MainWindow) -> i32;
         fn set_pins(self: &MainWindow, keys: &Vec<String>, titles: &Vec<String>, buttons: &Vec<String>) -> bool;
         fn add_chat_panel(self: &MainWindow, title: &str) -> bool;
@@ -203,6 +204,14 @@ impl MainWindow {
         let values: Vec<String> = cells.iter().map(|c| c.1.clone()).collect();
         let spans: Vec<i32> = cells.iter().map(|c| c.2).collect();
         self.0.set_info_grid(name, &titles, &values, &spans)
+    }
+
+    /// The entries of the right-click menu of a row of the list, besides Details; each is
+    /// reported as `row_action` with `id|key`.
+    pub fn set_row_actions(&self, actions: &[(String, String)]) -> bool {
+        let ids: Vec<String> = actions.iter().map(|a| a.0.clone()).collect();
+        let labels: Vec<String> = actions.iter().map(|a| a.1.clone()).collect();
+        self.0.set_row_actions(&ids, &labels)
     }
 
     /// Gives the entries of the side menu the right-click menu that pins them.
