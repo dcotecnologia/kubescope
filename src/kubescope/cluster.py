@@ -1763,6 +1763,9 @@ def _parse_pod(item: dict[str, Any], now: datetime) -> PodInfo | None:
         if container.get("name")
     )
     container_statuses = status.get("containerStatuses") or []
+    status_by_name: dict[Any, dict[str, Any]] = {}
+    for container in container_statuses:
+        status_by_name.setdefault(container.get("name"), container)  # the first wins
     age = "unknown"
     creation_timestamp = metadata.get("creationTimestamp")
     if creation_timestamp:
@@ -1784,10 +1787,7 @@ def _parse_pod(item: dict[str, Any], now: datetime) -> PodInfo | None:
         node=spec.get("nodeName") or "",
         qos=status.get("qosClass") or "",
         container_states=tuple(
-            _container_state(
-                next((s for s in container_statuses if s.get("name") == name), None)
-            )
-            for name in containers
+            _container_state(status_by_name.get(name)) for name in containers
         ),
     )
 
