@@ -260,6 +260,10 @@ fn connect_overview(
             let (Some(context), Some((source, name))) =
                 (selected.borrow().clone(), *open_list.borrow())
             else {
+                // without a context nothing can load: stop the shimmer instead of leaving it
+                if open_list.borrow().is_some() {
+                    list_page::show_error(window, "Select a context to load workloads");
+                }
                 return;
             };
             list_page::show_loading(window, source, &|text| text.into());
@@ -268,7 +272,19 @@ fn connect_overview(
             let chosen = namespace.borrow().clone();
             let typed = words.borrow().clone();
             runtime.spawn(async move {
-                let rows = read_list(&clusters, &context, source, chosen.as_deref()).await;
+                // a cluster that never answers must not keep the shimmer for ever
+                let rows = match tokio::time::timeout(
+                    std::time::Duration::from_secs(45),
+                    read_list(&clusters, &context, source, chosen.as_deref()),
+                )
+                .await
+                {
+                    Ok(rows) => rows,
+                    Err(_) => Err(kubescope_core::ClusterError::Request(
+                        "The cluster took too long to answer. Check the connection and refresh."
+                            .into(),
+                    )),
+                };
                 let sign_in = match &rows {
                     Err(error) => sign_in_needed(&clusters, &context, &error.to_string()).await,
                     Ok(_) => None,
