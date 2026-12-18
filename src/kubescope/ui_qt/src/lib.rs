@@ -24,6 +24,7 @@ mod ffi {
         fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn add_extension_entry(self: &MainWindow, section: &str, group: &str, title: &str, id: &str) -> bool;
+        fn set_extension_visible(self: &MainWindow, id: &str, shown: bool) -> bool;
         fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
         fn current_page(self: &MainWindow) -> i32;
         fn section_open(self: &MainWindow, frame: &str) -> i32;
@@ -188,6 +189,12 @@ impl MainWindow {
     /// reports `extension_page` with `id` when clicked.
     pub fn add_extension_entry(&self, section: &str, group: &str, title: &str, id: &str) -> bool {
         self.0.add_extension_entry(section, group, title, id)
+    }
+
+    /// Shows or hides the entry of an extension; the heading and the group that hold no
+    /// entry that shows are hidden too.
+    pub fn set_extension_visible(&self, id: &str, shown: bool) -> bool {
+        self.0.set_extension_visible(id, shown)
     }
 
     /// The place of a widget (by object name) in the window as `x,y,width,height`.

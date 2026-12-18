@@ -493,41 +493,129 @@ bool MainWindow::add_extension_entry(rust::Str section, rust::Str group, rust::S
     if (layout == nullptr) {
         return false;
     }
-    const QString heading = text(section).toUpper();
-    const QString label_name = "extSection_" + text(section);
+    const QString section_name = text(section);
+    const QString label_name = "extSection_" + section_name;
     int at = layout->count();
     if (at > 0 && layout->itemAt(at - 1)->spacerItem() != nullptr) {
         --at;  // keep the spring at the foot of the menu
     }
-    if (nav->findChild<QLabel *>(label_name) == nullptr) {
-        auto *label = new QLabel(heading, nav);
+    auto *label = nav->findChild<QLabel *>(label_name);
+    if (label == nullptr) {
+        label = new QLabel(section_name.toUpper(), nav);
+        label->setVisible(false);
+        layout->insertWidget(at++, label);
         label->setObjectName(label_name);
         if (auto *model = nav->findChild<QLabel *>("navSection")) {
-            label->setStyleSheet(model->styleSheet());
             label->setFont(model->font());
             label->setContentsMargins(model->contentsMargins());
+            label->setStyleSheet(model->styleSheet());
         }
-        layout->insertWidget(at++, label);
     }
-    const QString caption = group.empty() ? text(title) : text(group) + " · " + text(title);
-    auto *button = new QPushButton(caption, nav);
-    button->setObjectName("extNav_" + text(id));
-    button->setProperty("nav", "true");
-    button->setProperty("extension", true);
-    button->setCheckable(true);
-    button->setMinimumHeight(24);
-    layout->insertWidget(at, button);
+    QVBoxLayout *body = nullptr;
+    QWidget *holder = nullptr;
+    QWidget *header = nullptr;
+    const QString group_name = text(group);
+    if (group_name.isEmpty()) {
+        body = layout;
+    } else {
+        const QString key = "extGroup_" + section_name + "_" + group_name;
+        header = nav->findChild<QWidget *>(key);
+        if (header == nullptr) {
+            auto *button = new QPushButton(group_name, nav);
+            button->setObjectName(key);
+            button->setProperty("nav", "true");
+            button->setMinimumHeight(24);
+            button->setVisible(false);
+            QSizePolicy policy = button->sizePolicy();
+            policy.setHorizontalPolicy(QSizePolicy::Ignored);
+            button->setSizePolicy(policy);
+            auto *frame = new QFrame(nav);
+            frame->setObjectName(key + "_body");
+            auto *frame_layout = new QVBoxLayout(frame);
+            frame_layout->setContentsMargins(4, 0, 0, 0);
+            frame_layout->setSpacing(0);
+            frame->setVisible(false);
+            layout->insertWidget(at++, button);
+            layout->insertWidget(at++, frame);
+            auto *chevron = new NavChevron(button);
+            chevron->set_open(true);
+            QObject::connect(button, &QAbstractButton::clicked, frame, [frame, chevron]() {
+                const bool opening = !frame->property("shown").toBool();
+                chevron->set_open(opening);
+                frame->setProperty("shown", opening);
+                frame->setVisible(opening && frame->property("any").toBool());
+            });
+            frame->setProperty("shown", true);
+            header = button;
+        }
+        holder = header->parentWidget()->findChild<QWidget *>(header->objectName() + "_body");
+        body = qobject_cast<QVBoxLayout *>(holder->layout());
+    }
+    auto *entry = new QPushButton(text(title), nav);
+    entry->setObjectName("extNav_" + text(id));
+    entry->setProperty("nav", "true");
+    entry->setProperty("extension", true);
+    entry->setProperty("ext_section", section_name);
+    entry->setProperty("ext_group", group_name);
+    entry->setCheckable(true);
+    entry->setMinimumHeight(20);
+    entry->setVisible(false);
+    QSizePolicy policy = entry->sizePolicy();
+    policy.setHorizontalPolicy(QSizePolicy::Ignored);
+    entry->setSizePolicy(policy);
+    if (body == layout) {
+        layout->insertWidget(at, entry);
+    } else {
+        body->addWidget(entry);
+    }
     const std::string key = text(id).toStdString();
-    QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [this, button, key]() {
+    QObject::connect(entry, &QAbstractButton::clicked, &impl_->window, [this, entry, key]() {
         impl_->form.pages->setCurrentIndex(1);
         impl_->show_refresh_button(1);
         for (auto *other : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
-            if (other->property("nav").isValid()) {
-                other->setChecked(other == button);
+            if (other->property("nav").isValid() && other->isCheckable()) {
+                other->setChecked(other == entry);
             }
         }
         report("extension_page", key);
     });
+    return true;
+}
+
+bool MainWindow::set_extension_visible(rust::Str id, bool shown) const {
+    auto *entry = impl_->window.findChild<QWidget *>("extNav_" + text(id));
+    if (entry == nullptr) {
+        return false;
+    }
+    entry->setProperty("ext_on", shown);
+    entry->setVisible(shown);
+    const QString section = entry->property("ext_section").toString();
+    const QString group = entry->property("ext_group").toString();
+    bool section_any = false;
+    bool group_any = false;
+    for (auto *other : impl_->window.findChildren<QWidget *>(QString(), Qt::FindChildrenRecursively)) {
+        if (!other->property("extension").toBool() || other->property("ext_section").toString() != section) {
+            continue;
+        }
+        const bool on = other->property("ext_on").toBool();
+        section_any = section_any || on;
+        if (other->property("ext_group").toString() == group) {
+            group_any = group_any || on;
+        }
+    }
+    if (auto *label = impl_->window.findChild<QWidget *>("extSection_" + section)) {
+        label->setVisible(section_any);
+    }
+    if (!group.isEmpty()) {
+        const QString key = "extGroup_" + section + "_" + group;
+        if (auto *header = impl_->window.findChild<QWidget *>(key)) {
+            header->setVisible(group_any);
+        }
+        if (auto *frame = impl_->window.findChild<QWidget *>(key + "_body")) {
+            frame->setProperty("any", group_any);
+            frame->setVisible(group_any && frame->property("shown").toBool());
+        }
+    }
     return true;
 }
 

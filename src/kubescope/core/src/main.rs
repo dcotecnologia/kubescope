@@ -363,6 +363,23 @@ fn connect_overview(
         );
     }
     let ext_details_runtime = host.runtime.clone();
+    // each page shows only where it makes sense (the AWS ones in a context that uses AWS)
+    let show_extension_pages = {
+        let pages = ext_pages.clone();
+        let runtime = host.runtime.clone();
+        move || {
+            for (index, page) in pages.iter().enumerate() {
+                let visible = page.spec.visible.clone();
+                runtime.spawn_blocking(move || {
+                    let shown = visible.is_none_or(|check| check());
+                    kubescope_ui::inbox::post(move |window| {
+                        window.set_extension_visible(&index.to_string(), shown);
+                    });
+                });
+            }
+        }
+    };
+    show_extension_pages();
     let ext_host = Arc::clone(&host);
     let ext_runtime = host.runtime.clone();
     let load_extension = {
@@ -501,6 +518,7 @@ fn connect_overview(
             *selected.borrow_mut() = Some(argument.to_string());
             *ext_host.current.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
                 Some(argument.to_string());
+            show_extension_pages();
             load(window);
             load_list(window);
         }

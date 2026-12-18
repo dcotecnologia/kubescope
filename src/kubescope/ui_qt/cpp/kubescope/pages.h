@@ -31,6 +31,7 @@ public:
     /// Makes each button of `buttons` fold or unfold the frame of `frames` of the same
     /// position; the frames start folded. Returns how many pairs were found.
     bool add_extension_entry(rust::Str section, rust::Str group, rust::Str title, rust::Str id) const;
+    bool set_extension_visible(rust::Str id, bool shown) const;
     int set_sections(const rust::Vec<rust::String> &buttons, const rust::Vec<rust::String> &frames) const;
     /// Clicks the button of that object name; false when there is none.
     bool click(rust::Str button) const;
