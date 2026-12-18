@@ -16,7 +16,9 @@ use kubescope_core::crashreport;
 use kubescope_core::list_contexts;
 use kubescope_core::overview_page;
 use kubescope_core::page_titles;
+use kubescope_core::i18n::{Languages, builtin_english_name};
 use kubescope_core::settings::Settings;
+use kubescope_core::settings_page;
 use kubescope_core::theme::Themes;
 use kubescope_core::updates::Github;
 use kubescope_core::window_style;
@@ -91,11 +93,35 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
     window.set_visible("sidebarNote", false);
     window.set_visible("sidebarRule", false);
     window.set_text("footerVersion", &format!("v{VERSION}"));
-    connect_overview(&window, runtime, &themes);
+    window.set_text("settingsHost/saveButton", "Save");
+    let options = settings_options(&mut themes);
+    settings_page::load(window.as_ref(), &settings, &options, &|text| text.to_string());
+    let settings = Rc::new(RefCell::new(settings));
+    connect_overview(&window, runtime, &themes, &settings);
+    if let Ok(button) = std::env::var("KUBESCOPE_CLICK") {
+        window.click(&button); // the screenshots use it to open a page
+    }
     let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
     match window.run(&picture) {
         0 => ExitCode::SUCCESS,
         _ => ExitCode::FAILURE,
+    }
+}
+
+/// The lists the combo boxes of the Settings page offer.
+fn settings_options(themes: &mut Themes) -> settings_page::Options {
+    let pair = |label: &str, value: &str| (label.to_string(), value.to_string());
+    let mut languages = vec![pair("Automatic", "auto")];
+    languages.extend(Languages::new(&resources().join("languages")).choices(&builtin_english_name));
+    settings_page::Options {
+        languages,
+        themes: themes
+            .available_themes()
+            .into_iter()
+            .map(|theme| (theme.name, theme.id))
+            .collect(),
+        terminals: vec![pair("Automatic", "")],
+        timezones: settings_page::timezone_entries("Local time"),
     }
 }
 
@@ -106,6 +132,7 @@ fn connect_overview(
     window: &Rc<kubescope_ui::MainWindow>,
     runtime: &tokio::runtime::Handle,
     themes: &Themes,
+    settings: &Rc<RefCell<Settings>>,
 ) {
     kubescope_ui::inbox::install(window);
     window.set_chevron_color(&themes.themed("#6b7380", false));
@@ -141,7 +168,18 @@ fn connect_overview(
     };
     load(window.as_ref());
     set_titles(window.as_ref(), 0, "navOverview");
+    let settings = Rc::clone(settings);
     kubescope_ui::inbox::on_event(move |window, kind, argument| match kind {
+        "save" => {
+            let result = settings_page::save(window, &mut settings.borrow_mut());
+            window.set_text(
+                "settingsHost/noticeLabel",
+                &match result {
+                    Ok(()) => "Saved".to_string(),
+                    Err(error) => error.to_string(),
+                },
+            );
+        }
         "context" => {
             *selected.borrow_mut() = Some(argument.to_string());
             load(window);

@@ -29,6 +29,7 @@ pub mod overview;
 pub mod overview_page;
 pub mod overview_view;
 pub mod page_titles;
+pub mod settings_page;
 pub mod paths;
 pub mod pods;
 pub(crate) mod pyish;
