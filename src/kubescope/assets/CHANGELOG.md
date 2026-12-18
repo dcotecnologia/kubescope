@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-18
+
+### Added
+
+- A **Show values** button in the details of a Secret, only with the write mode on and when the cluster allows you to read that Secret: after you confirm, it reads the decoded values and shows them on that tab alone, in memory only (never logged, never sent to Gabi, never saved); **Hide values** puts `<redacted>` back by @danilogco
+- The details of a Pod or a workload have a **Secrets** section, closed until opened, that lists the Secrets it uses (as variables, volumes or to pull images), each one a link to its details by @danilogco
+- The theme picker in the settings shows a small preview of the window in the theme chosen (top bar, side menu, table, buttons), so its colors can be seen before saving by @danilogco
+
+### Changed
+
+- The window stops reading the cluster while it is minimized or hidden, and reads the list on screen (and the overview) again the moment it is seen, with the refresh interval back to 5 seconds by @danilogco
+- The chat button of Gabi is now a speech bubble shaped as the head of a smiling robot by @danilogco
+- The entries inside a submenu of the side menu are no longer bold; the main entries stay bold by @danilogco
+- In the details of a resource, the sections of the overview start closed, except the first one (Metrics is always shown), and open and close with a slide when their title is clicked by @danilogco
+- The check box of a row of a table has a little more room before the name by @danilogco
+- The status of the containers of a Pod is found by name in one pass, instead of a search for each container by @danilogco
+
 ## [2.14.1] - 2026-12-17
 
 ### Security
@@ -887,7 +904,8 @@ The first release.
 
 - Pod logs and resource details are still never written to disk by the app on its own. **Save** is the only exception, and it writes only to the file the user chooses. SECURITY.md says so by @danilogco
 
-[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.14.1...HEAD
+[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.15.0...HEAD
+[2.15.0]: https://github.com/dcotecnologia/kubescope/compare/v2.14.1...v2.15.0
 [2.14.1]: https://github.com/dcotecnologia/kubescope/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/dcotecnologia/kubescope/compare/v2.13.0...v2.14.0
 [2.13.0]: https://github.com/dcotecnologia/kubescope/compare/v2.12.0...v2.13.0
