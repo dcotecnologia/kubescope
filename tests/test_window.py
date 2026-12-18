@@ -15,6 +15,7 @@ from kubescope.views import motion
 from kubescope.views.container_states import LINK_ROLE
 from kubescope.views.detail_tab import DetailTab
 from kubescope.views.log_tab import LogTab
+from kubescope.views.theme_preview import ThemePreview
 from tests.qt import cell, present, tab_at
 
 application = QApplication.instance() or QApplication([])
@@ -1242,3 +1243,7 @@ def test_the_log_can_be_selected_by_mouse_and_keyboard(monkeypatch) -> None:
 def test_the_log_source_select_is_the_select_of_the_app() -> None:
     pod = PodInfo("default", "api-2", "Running", 1, 1, "1d", ("app",), 3)
     assert LogTab("prod", pod, "app").source_combo.property("variant") == "filter"
+
+
+def test_theme_preview_paints_nothing_before_it_has_a_theme():
+    ThemePreview().grab()

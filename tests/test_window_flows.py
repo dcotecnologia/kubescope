@@ -4630,3 +4630,18 @@ def test_window_pauses_live_reads_while_away_and_refreshes_on_return(monkeypatch
     window._sync_presence()
     assert overview == [1]
 
+
+def test_the_settings_show_a_preview_of_the_theme_picked(monkeypatch) -> None:
+    window = _ready_window(monkeypatch)
+    combo = window.settings_ui.themeCombo
+    assert combo.count() >= 2
+    preview = window.theme_preview
+    assert preview.toolTip() == window._selected_theme().name
+
+    combo.setCurrentIndex(0 if combo.currentIndex() else 1)  # another theme
+    picked = window._selected_theme()
+    assert preview.toolTip() == picked.name
+    assert preview.color("page").name() == theme.theme_tokens(picked)["page"]
+    preview.grab()  # it paints without error
+    window.close()
+
