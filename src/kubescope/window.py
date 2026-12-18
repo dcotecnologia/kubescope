@@ -77,6 +77,7 @@ from PySide6.QtGui import (
     QDrag,
     QFont,
     QFontMetrics,
+    QHideEvent,
     QIcon,
     QKeySequence,
     QMouseEvent,
@@ -1020,6 +1021,7 @@ class WorkloadWindow(QMainWindow):
         self._live_timer.setInterval(LIST_REFRESH_MS)
         self._live_timer.timeout.connect(self._refresh_live)
         self._live_timer.start()
+        self._away = False  # hidden or minimized: nobody is looking at the lists
         # the Age columns count the seconds on their own
         self._age_timer = QTimer(self)
         self._age_timer.setInterval(1000)
@@ -4096,6 +4098,22 @@ class WorkloadWindow(QMainWindow):
             and not self._loading(self._view)
         ):
             self.refresh(quiet=True)
+
+    def _sync_presence(self) -> None:
+        """Stop the live reads while the window is hidden or minimized, and
+        bring the data up to date the moment it is seen again."""
+        away = not self.isVisible() or self.isMinimized()
+        if away == self._away:
+            return
+        self._away = away
+        if away:
+            self._live_timer.stop()
+            return
+        self._live_timer.setInterval(LIST_REFRESH_MS)  # a fresh start, not a backoff
+        self._live_timer.start()
+        self._refresh_live()
+        if self.pages.currentIndex() == 0:
+            self.refresh_overview()
 
     def refresh(self, *_args: object, quiet: bool = False) -> None:
         context = self._context()
@@ -8468,12 +8486,20 @@ class WorkloadWindow(QMainWindow):
             assert central is not None
             motion.slide_up(central)
         name_icon_buttons(self)
+        self._sync_presence()
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        super().hideEvent(event)
+        self._sync_presence()
 
     def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.LanguageChange and hasattr(self, "ui"):
             self._retranslate()
         elif event.type() == QEvent.Type.WindowStateChange and hasattr(self, "_frame"):
             self._frame.refresh()
+            super().changeEvent(event)
+            self._sync_presence()
+            return
         elif (
             event.type() == QEvent.Type.ActivationChange
             and self.isActiveWindow()

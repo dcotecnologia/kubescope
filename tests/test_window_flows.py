@@ -4601,3 +4601,32 @@ def test_a_column_the_person_dragged_keeps_its_width_for_the_list(monkeypatch) -
     assert window.settings.column_widths("pods") == {}
     assert window.table.columnWidth(5) == 90  # the usual one
     window.close()
+
+
+def test_window_pauses_live_reads_while_away_and_refreshes_on_return(monkeypatch):
+    window = _ready_window(monkeypatch)
+    reads = []
+    monkeypatch.setattr(window, "_refresh_live", lambda: reads.append(1))
+    window._away = False
+    monkeypatch.setattr(window, "isMinimized", lambda: True)
+    window._sync_presence()
+    assert window._away
+    assert not window._live_timer.isActive()
+    window._live_timer.setInterval(window_module.LIST_REFRESH_MAX_MS)
+    monkeypatch.setattr(window, "isMinimized", lambda: False)
+    monkeypatch.setattr(window, "isVisible", lambda: True)
+    window._sync_presence()
+    assert not window._away
+    assert window._live_timer.isActive()
+    assert window._live_timer.interval() == window_module.LIST_REFRESH_MS
+    assert reads == [1]  # up to date at once, not at the next tick
+
+    overview = []
+    monkeypatch.setattr(window, "refresh_overview", lambda: overview.append(1))
+    monkeypatch.setattr(window, "isMinimized", lambda: True)
+    window._sync_presence()
+    window.pages.setCurrentIndex(0)  # the overview is what is seen again
+    monkeypatch.setattr(window, "isMinimized", lambda: False)
+    window._sync_presence()
+    assert overview == [1]
+
