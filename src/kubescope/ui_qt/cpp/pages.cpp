@@ -764,12 +764,15 @@ int MainWindow::set_sections(const rust::Vec<rust::String> &buttons, const rust:
         }
         ++found;
         button->setCheckable(false);
-        frame->setMaximumHeight(open_height);  // the form folds it; the menu starts open
-        frame->setProperty("open", true);
+        frame->setMaximumHeight(0);  // the menu starts with the groups folded, as the original
+        frame->setProperty("open", false);
         auto *animation = new QPropertyAnimation(frame, "maximumHeight", frame);
         animation->setDuration(180);
         animation->setEasingCurve(QEasingCurve::InOutCubic);
         NavChevron *chevron = impl_->chevrons.value(text(buttons[index]), nullptr);
+        if (chevron != nullptr) {
+            chevron->set_open(false);
+        }
         QObject::connect(button, &QAbstractButton::clicked, frame, [frame, chevron, animation]() {
             const bool opening = !frame->property("open").toBool();
             frame->setProperty("open", opening);

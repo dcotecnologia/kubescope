@@ -156,12 +156,12 @@ fn the_top_bar_and_the_menu_have_their_pieces() {
     assert!(window.set_icon("updateButton", "update-available", "#3220a0", "#3220a0"));
     assert!(!window.set_picture("topLogo", "/nonexistent.png", 0));
     window.wire_navigation();
-    // the menu starts open: the entries under Workloads show until the person folds them
-    assert_eq!(window.section_open("workloadsSubmenu"), Some(true));
-    assert!(window.click("navWorkloads"));
+    // the groups start folded, as in the original: the person opens them
     assert_eq!(window.section_open("workloadsSubmenu"), Some(false));
     assert!(window.click("navWorkloads"));
     assert_eq!(window.section_open("workloadsSubmenu"), Some(true));
+    assert!(window.click("navWorkloads"));
+    assert_eq!(window.section_open("workloadsSubmenu"), Some(false));
     // the arrow of a section that folds is part of its button
     assert!(window.geometry("chevron_navWorkloads").is_some());
 }

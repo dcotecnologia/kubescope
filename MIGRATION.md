@@ -108,4 +108,4 @@ Contexto sem login: falha do programa de login do kubeconfig ("auth exec command
 
 - Chat da Gabi: botão redondo no canto inferior direito (como no original) abre um painel; as mensagens vão para `ChatPanel.ask` da extensão (mesma conversa do terminal, só leitura do cluster; mudanças ainda só pelo terminal; o consentimento é dado uma vez no terminal). Não verificado: resposta real do assistente.
 - O ABI das extensões agora inclui o `layout` do SDK: uma biblioteca antiga é recusada em vez de travar.
-- Ainda diferente do original (captura enviada): menu com Node Groups/Plugins/Custom Resources, grupo RDS com ícone e linha vertical, sino de notificações, grupos Workloads/Network/Config fechados.
+- Ainda diferente do original: grupo RDS com ícone e linha vertical. O sino, Plugins e Custom Resources vêm das extensões notifications, plugins e custom-resources (a portar), não do núcleo. Os grupos Workloads/Network/Config agora começam fechados.
