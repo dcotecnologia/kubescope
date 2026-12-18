@@ -105,3 +105,7 @@ Contexto sem login: falha do programa de login do kubeconfig ("auth exec command
 - Verificado: Gabi e AWS carregam (offscreen) e a entrada da AWS abre a página. Não verificado: linhas reais do RDS, Gabi com painel de chat (falta o `ChatPanel` na Gabi e o painel Qt), `visible` das páginas por contexto, outras extensões (ainda sem versão Rust).
 - Listas: seleção múltipla com Ctrl/Shift; as caixas de marcar da coluna e a barra de ações em massa ainda faltam.
 - Carregamento: visão geral e listas param o shimmer em 45 s com mensagem de erro.
+
+- Chat da Gabi: botão redondo no canto inferior direito (como no original) abre um painel; as mensagens vão para `ChatPanel.ask` da extensão (mesma conversa do terminal, só leitura do cluster; mudanças ainda só pelo terminal; o consentimento é dado uma vez no terminal). Não verificado: resposta real do assistente.
+- O ABI das extensões agora inclui o `layout` do SDK: uma biblioteca antiga é recusada em vez de travar.
+- Ainda diferente do original (captura enviada): menu com Node Groups/Plugins/Custom Resources, grupo RDS com ícone e linha vertical, sino de notificações, grupos Workloads/Network/Config fechados.

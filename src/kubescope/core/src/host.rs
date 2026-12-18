@@ -56,6 +56,7 @@ pub struct Registry {
     pages: Mutex<Vec<Page>>,
     docks: Mutex<Vec<Dock>>,
     cli: Mutex<BTreeMap<String, (String, Run)>>,
+    chats: Mutex<Vec<(String, kubescope_sdk::ui::ChatPanel)>>,
     commands: Mutex<BTreeMap<String, Command>>,
     handlers: Mutex<Vec<(u64, String, String, Handler)>>,
     next: AtomicU64,
@@ -72,6 +73,11 @@ impl Registry {
 
     pub fn docks(&self) -> Vec<Dock> {
         lock(&self.docks).clone()
+    }
+
+    /// The chat panels the extensions added.
+    pub fn chats(&self) -> Vec<kubescope_sdk::ui::ChatPanel> {
+        lock(&self.chats).iter().map(|(_, panel)| panel.clone()).collect()
     }
 
     /// The command of the command line an extension added with this name.
@@ -102,6 +108,7 @@ impl Registry {
     fn forget(&self, extension: &str) {
         lock(&self.pages).retain(|page| page.extension != extension);
         lock(&self.docks).retain(|dock| dock.extension != extension);
+        lock(&self.chats).retain(|(owner, _)| owner != extension);
         lock(&self.cli).retain(|_, (owner, _)| owner != extension);
         let prefix = format!("{extension}.");
         lock(&self.commands).retain(|name, _| !name.starts_with(&prefix));
@@ -798,6 +805,12 @@ impl Context for AppSession {
             factory,
             shortcut: shortcut.to_string(),
         });
+        Ok(())
+    }
+
+    fn add_chat_panel(&self, panel: kubescope_sdk::ui::ChatPanel) -> Access<()> {
+        self.needs("ui.dock")?;
+        lock(&self.shared.registry.chats).push((self.id.clone(), panel));
         Ok(())
     }
 

@@ -1,6 +1,8 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QDockWidget>
+#include <QTextBrowser>
 #include <QPlainTextEdit>
 #include <QTabWidget>
 #include <QCheckBox>
@@ -579,6 +581,138 @@ bool MainWindow::add_extension_entry(rust::Str section, rust::Str group, rust::S
         }
         report("extension_page", key);
     });
+    return true;
+}
+
+namespace {
+/// Keeps the chat button and its panel in the lower right corner of the window.
+class CornerAnchor : public QObject {
+public:
+    CornerAnchor(QWidget *window, QWidget *button, QWidget *panel) : QObject(window), window_(window), button_(button), panel_(panel) {
+        window->installEventFilter(this);
+        place();
+    }
+
+    void place() const {
+        const int margin = 18;
+        const int foot = 44;  // the footer of the window stays free
+        button_->move(window_->width() - button_->width() - margin, window_->height() - button_->height() - foot);
+        panel_->setFixedSize(qMin(400, window_->width() - 2 * margin), qMin(560, window_->height() - 140));
+        panel_->move(window_->width() - panel_->width() - margin, button_->y() - panel_->height() - 10);
+        button_->raise();
+        if (panel_->isVisible()) {
+            panel_->raise();
+        }
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (watched == window_ && (event->type() == QEvent::Resize || event->type() == QEvent::Show)) {
+            place();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    QWidget *window_;
+    QWidget *button_;
+    QWidget *panel_;
+};
+
+QIcon chat_bubble_icon() {
+    QPixmap pixmap(48, 48);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(Qt::white);
+    painter.drawRoundedRect(QRectF(8, 10, 32, 22), 8, 8);
+    QPolygonF tail;
+    tail << QPointF(14, 30) << QPointF(14, 40) << QPointF(24, 31);
+    painter.drawPolygon(tail);
+    painter.setBrush(QColor("#5b4bd5"));
+    for (const int x : {17, 24, 31}) {
+        painter.drawEllipse(QPointF(x, 21), 2.2, 2.2);
+    }
+    return QIcon(pixmap);
+}
+}  // namespace
+
+bool MainWindow::add_chat_panel(rust::Str title) const {
+    if (impl_->window.findChild<QWidget *>("chatDock") != nullptr) {
+        return true;
+    }
+    auto *panel = new QFrame(&impl_->window);
+    panel->setObjectName("chatDock");
+    panel->setFrameShape(QFrame::StyledPanel);
+    panel->setAutoFillBackground(true);
+    auto *layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(12, 10, 12, 12);
+    layout->setSpacing(8);
+    auto *heading = new QLabel(text(title), panel);
+    heading->setStyleSheet("font-weight: 700; font-size: 14px;");
+    auto *transcript = new QTextBrowser(panel);
+    transcript->setObjectName("chatTranscript");
+    transcript->setOpenExternalLinks(true);
+    auto *row = new QHBoxLayout();
+    auto *input = new QLineEdit(panel);
+    input->setObjectName("chatInput");
+    input->setPlaceholderText("Ask about this cluster...");
+    auto *send = new QPushButton("Send", panel);
+    send->setObjectName("chatSend");
+    row->addWidget(input, 1);
+    row->addWidget(send);
+    layout->addWidget(heading);
+    layout->addWidget(transcript, 1);
+    layout->addLayout(row);
+    panel->hide();
+    auto ask = [this, transcript, input, send]() {
+        const QString question = input->text().trimmed();
+        if (question.isEmpty() || !send->isEnabled()) {
+            return;
+        }
+        transcript->append("<p><b>You</b><br>" + question.toHtmlEscaped() + "</p>");
+        input->clear();
+        send->setEnabled(false);
+        report("chat_ask", question.toStdString());
+    };
+    QObject::connect(send, &QPushButton::clicked, panel, ask);
+    QObject::connect(input, &QLineEdit::returnPressed, panel, ask);
+    // the round button of the corner that opens and closes the panel
+    auto *button = new QPushButton(&impl_->window);
+    button->setObjectName("chatButton");
+    button->setFixedSize(48, 48);
+    button->setIcon(chat_bubble_icon());
+    button->setIconSize(QSize(30, 30));
+    button->setCheckable(true);
+    button->setCursor(Qt::PointingHandCursor);
+    button->setToolTip(text(title));
+    button->setStyleSheet("QPushButton { background: #5b4bd5; border: none; border-radius: 24px; }"
+                          "QPushButton:hover { background: #6d5ee6; }");
+    QObject::connect(button, &QPushButton::toggled, panel, [panel, input](bool on) {
+        panel->setVisible(on);
+        if (on) {
+            panel->raise();
+            input->setFocus();
+        }
+    });
+    auto *anchor = new CornerAnchor(&impl_->window, button, panel);
+    button->show();
+    anchor->place();
+    return true;
+}
+
+bool MainWindow::show_chat_answer(rust::Str text_in, bool failed) const {
+    auto *transcript = impl_->window.findChild<QTextBrowser *>("chatTranscript");
+    auto *send = impl_->window.findChild<QPushButton *>("chatSend");
+    if (transcript == nullptr) {
+        return false;
+    }
+    const QString shown = text(text_in).toHtmlEscaped().replace("\n", "<br>");
+    transcript->append(QString("<p><b>%1</b><br>%2</p>").arg(failed ? "Problem" : "Gabi", shown));
+    if (send != nullptr) {
+        send->setEnabled(true);
+    }
     return true;
 }
 

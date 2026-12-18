@@ -24,6 +24,8 @@ mod ffi {
         fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn add_extension_entry(self: &MainWindow, section: &str, group: &str, title: &str, id: &str) -> bool;
+        fn add_chat_panel(self: &MainWindow, title: &str) -> bool;
+        fn show_chat_answer(self: &MainWindow, text: &str, failed: bool) -> bool;
         fn set_extension_visible(self: &MainWindow, id: &str, shown: bool) -> bool;
         fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
         fn current_page(self: &MainWindow) -> i32;
@@ -189,6 +191,17 @@ impl MainWindow {
     /// reports `extension_page` with `id` when clicked.
     pub fn add_extension_entry(&self, section: &str, group: &str, title: &str, id: &str) -> bool {
         self.0.add_extension_entry(section, group, title, id)
+    }
+
+    /// Adds the chat panel (closed) and the button of the top bar that opens it. A message
+    /// of the person is reported as `chat_ask`.
+    pub fn add_chat_panel(&self, title: &str) -> bool {
+        self.0.add_chat_panel(title)
+    }
+
+    /// Writes the answer to the last message in the chat panel, or the problem it had.
+    pub fn show_chat_answer(&self, text: &str, failed: bool) -> bool {
+        self.0.show_chat_answer(text, failed)
     }
 
     /// Shows or hides the entry of an extension; the heading and the group that hold no

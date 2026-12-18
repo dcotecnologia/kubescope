@@ -353,6 +353,11 @@ fn connect_overview(
     .installed();
     // the code of an extension must outlive the app's use of it: the loader is never dropped
     Box::leak(Box::new(kubescope_core::host::start(&host, &installed)));
+    let chats = host.registry.chats();
+    if let Some(panel) = chats.first() {
+        window.add_chat_panel(&panel.title);
+    }
+    let chat_runtime = host.runtime.clone();
     let ext_pages = host.registry.pages();
     for (index, page) in ext_pages.iter().enumerate() {
         window.add_extension_entry(
@@ -392,6 +397,13 @@ fn connect_overview(
             };
             let columns: Vec<String> = page.columns.clone();
             let region = ext_region.borrow().clone();
+            // the buttons and the notes of the lists of the cluster do not belong to this page
+            for name in ["podsButton", "logsButton"] {
+                window.set_visible(name, false);
+            }
+            window.set_text("summaryLabel", "");
+            window.set_text("statusLabel", "Loading...");
+            window.set_text("footerNote", "");
             window.set_headers("workloadTable", &columns);
             window.set_table(
                 "workloadTable",
@@ -420,10 +432,11 @@ fn connect_overview(
                                 -1,
                                 i32::MAX,
                             );
-                            window.set_text("summaryLabel", &format!("{0} of {0}", rows.len()));
+                            window.set_text("statusLabel", &format!("{} rows", rows.len()));
                         }
                         Err(error) => {
                             window.set_busy("refreshButton", false, false);
+                            window.set_text("statusLabel", "");
                             window.set_text("noticeLabel", &error);
                         }
                     }
@@ -528,6 +541,23 @@ fn connect_overview(
         "refresh" | "retry" if kind == "retry" || argument == "overviewRefreshButton" => {
             load(window);
         }
+        "chat_ask" => {
+            let Some(panel) = chats.first().cloned() else {
+                return;
+            };
+            let question = argument.to_string();
+            chat_runtime.spawn_blocking(move || {
+                let answer = (panel.ask)(&question);
+                kubescope_ui::inbox::post(move |window| match answer {
+                    Ok(text) => {
+                        window.show_chat_answer(&text, false);
+                    }
+                    Err(error) => {
+                        window.show_chat_answer(&error, true);
+                    }
+                });
+            });
+        }
         "extension_page" => {
             let Some(page) = argument
                 .parse::<usize>()
@@ -630,6 +660,10 @@ fn connect_overview(
             set_titles(window, page.parse().unwrap_or(0), button);
             *namespace.borrow_mut() = None;
             *ext_page.borrow_mut() = None;
+            for name in ["podsButton", "logsButton"] {
+                window.set_visible(name, true);
+            }
+            window.set_text("footerNote", "Data fetched from the cluster API");
             *open_list.borrow_mut() = if page == "1" {
                 list_page::source_of(button).zip(page_titles::list_name(button))
             } else {
