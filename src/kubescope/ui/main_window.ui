@@ -77,7 +77,7 @@ QCheckBox::indicator:checked {
 QCheckBox::indicator:disabled { border-color: #d9dce4; background: #f3f4f7; }
 QTableWidget[variant="data"]::indicator {
     width: 12px; height: 12px; border: 2px solid #8a919c; border-radius: 4px;
-    background: #ffffff;
+    background: #ffffff; margin-right: 6px;
 }
 QTableWidget[variant="data"]::indicator:hover { border-color: #6252b5; }
 QTableWidget[variant="data"]::indicator:checked {
@@ -239,6 +239,10 @@ QPushButton[nav="true"]:checked {
     color: #3220a0; background: #f3f1f9; border-right: 3px solid #3220a0;
     font-weight: 700;
 }
+QFrame#workloadsSubmenu QPushButton[nav="true"],
+QFrame#networkSubmenu QPushButton[nav="true"],
+QFrame#configSubmenu QPushButton[nav="true"],
+QFrame[submenu="true"] QPushButton[nav="true"] { font-weight: 400; }
 QFrame[card="true"] {
     background: #ffffff; border: 1px solid #dfe2e9; border-radius: 8px;
 }

@@ -6937,13 +6937,19 @@ class WorkloadWindow(QMainWindow):
                 continue
             font = QFont(button.font())
             font.setPixelSize(12)
-            font.setBold(True)
             indent = 0
+            bold = True  # the main entries are bold, those in a submenu are not
             parent = button.parentWidget()
             while parent is not None and parent is not nav:
+                if parent in self._submenus or parent.property("submenu") in (
+                    "true",
+                    True,
+                ):
+                    bold = False
                 layout = parent.layout()
                 indent += layout.contentsMargins().left() if layout is not None else 0
                 parent = parent.parentWidget()
+            font.setBold(bold)
             icon = 26 if not button.icon().isNull() else 0
             widest = max(
                 widest,
