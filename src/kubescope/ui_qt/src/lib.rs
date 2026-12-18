@@ -13,6 +13,12 @@ mod ffi {
 
         fn kubescope_ui_forms_that_open() -> i32;
         fn kubescope_ui_application();
+
+        include!("kubescope/theme.h");
+
+        fn kubescope_ui_apply_palette(roles: &Vec<String>, disabled: &str);
+        fn kubescope_ui_set_stylesheet(stylesheet: &str);
+        fn kubescope_ui_palette_color(role: &str, disabled: bool) -> String;
     }
 }
 
@@ -32,9 +38,43 @@ pub fn forms_that_open() -> i32 {
     ffi::kubescope_ui_forms_that_open()
 }
 
+/// Applies a theme to the whole application: Fusion, the palette (Qt role names with
+/// their colors) and the color of disabled text. Starts the application if it is not.
+pub fn apply_palette(roles: &[(&str, String)], disabled: &str) {
+    start_application();
+    let flat: Vec<String> = roles
+        .iter()
+        .flat_map(|(role, color)| [(*role).to_string(), color.clone()])
+        .collect();
+    ffi::kubescope_ui_apply_palette(&flat, disabled);
+}
+
+/// Sets the style sheet of the whole application.
+pub fn set_stylesheet(stylesheet: &str) {
+    start_application();
+    ffi::kubescope_ui_set_stylesheet(stylesheet);
+}
+
+/// The color of a palette role as `#rrggbb`; `disabled` asks for the disabled group.
+pub fn palette_color(role: &str, disabled: bool) -> String {
+    start_application();
+    ffi::kubescope_ui_palette_color(role, disabled)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_palette_of_a_theme_reaches_the_application() {
+        apply_palette(
+            &[("Window", "#101820".into()), ("Text", "#fafafa".into())],
+            "#777777",
+        );
+        assert_eq!(palette_color("Window", false), "#101820");
+        assert_eq!(palette_color("Text", false), "#fafafa");
+        assert_eq!(palette_color("Text", true), "#777777");
+    }
 
     #[test]
     fn every_form_opens_with_its_promoted_widgets() {
