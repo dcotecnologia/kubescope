@@ -363,6 +363,7 @@ fn connect_overview(
         );
     }
     let ext_details_runtime = host.runtime.clone();
+    let ext_region: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     // each page shows only where it makes sense (the AWS ones in a context that uses AWS)
     let show_extension_pages = {
         let pages = ext_pages.clone();
@@ -384,11 +385,13 @@ fn connect_overview(
     let ext_runtime = host.runtime.clone();
     let load_extension = {
         let ext_page = Rc::clone(&ext_page);
+        let ext_region = Rc::clone(&ext_region);
         move |window: &kubescope_ui::MainWindow| {
             let Some(page) = ext_page.borrow().clone() else {
                 return;
             };
             let columns: Vec<String> = page.columns.clone();
+            let region = ext_region.borrow().clone();
             window.set_headers("workloadTable", &columns);
             window.set_table(
                 "workloadTable",
@@ -400,7 +403,7 @@ fn connect_overview(
             window.set_loading("workloadTable", true);
             window.set_busy("refreshButton", true, false);
             ext_runtime.spawn_blocking(move || {
-                let rows = (page.load)();
+                let rows = (page.load)(&region);
                 kubescope_ui::inbox::post(move |window| {
                     window.set_loading("workloadTable", false);
                     match rows {
@@ -534,12 +537,21 @@ fn connect_overview(
                 return;
             };
             *open_list.borrow_mut() = None;
-            let mut parent = ();
-            let made = (page.spec.factory)(&mut parent);
-            *ext_page.borrow_mut() = made
-                .downcast::<kubescope_sdk::ui::TablePage>()
-                .ok()
-                .map(|table| *table);
+            let table = page.spec.table.as_ref().map(|make| make());
+            // a page with regions asks which one: the choice takes the place of the namespace
+            let first = table
+                .as_ref()
+                .and_then(|t| t.first_region.as_ref().map(|f| f()))
+                .unwrap_or_default();
+            if let Some(table) = table.as_ref().filter(|t| !t.regions.is_empty()) {
+                let mut regions = table.regions.clone();
+                if !first.is_empty() && !regions.contains(&first) {
+                    regions.insert(0, first.clone());
+                }
+                window.set_choices("namespaceCombo", &regions, &first);
+            }
+            *ext_region.borrow_mut() = first;
+            *ext_page.borrow_mut() = table;
             let title = if page.spec.group.is_empty() {
                 page.spec.title.clone()
             } else {
@@ -558,8 +570,9 @@ fn connect_overview(
                 return;
             };
             let key = argument.to_string();
+            let region = ext_region.borrow().clone();
             ext_details_runtime.spawn_blocking(move || {
-                let result = details(&key);
+                let result = details(&key, &region);
                 kubescope_ui::inbox::post(move |window| match result {
                     Ok(text) => {
                         window.set_text("viewerHost/sampleText", &text);
@@ -603,6 +616,10 @@ fn connect_overview(
             if let Some((_, name)) = *open_list.borrow() {
                 list_page::filter(window, name, argument, &|text| text.into());
             }
+        }
+        "namespace" if ext_page.borrow().is_some() && open_list.borrow().is_none() => {
+            *ext_region.borrow_mut() = argument.to_string();
+            load_extension(window);
         }
         "namespace" => {
             *namespace.borrow_mut() = (argument != "All namespaces").then(|| argument.to_string());
