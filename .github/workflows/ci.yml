@@ -39,6 +39,12 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # Qt 6: the interface is built from the .ui files with uic, and the C++ layer needs the headers
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          cache: true
+
       - uses: Swatinem/rust-cache@v2
 
       # rustfmt, then clippy with every warning an error
@@ -68,6 +74,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # Qt 6: the interface is built from the .ui files with uic, and the C++ layer needs the headers
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          cache: true
+
       - uses: Swatinem/rust-cache@v2
 
       # the test runner: every test in a process of its own, in parallel
@@ -76,6 +88,9 @@ jobs:
           tool: nextest
 
       - name: Run tests
+        env:
+          # no screen on the runners: Qt draws offscreen
+          QT_QPA_PLATFORM: offscreen
         run: make test PROFILE=ci
 
   audit:

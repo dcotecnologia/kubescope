@@ -27,7 +27,11 @@ fn main() {
         if path.extension().is_none_or(|extension| extension != "ui") {
             continue;
         }
-        let stem = path.file_stem().expect("a file name").to_string_lossy().into_owned();
+        let stem = path
+            .file_stem()
+            .expect("a file name")
+            .to_string_lossy()
+            .into_owned();
         generate(&uic, &path, &out.join(format!("ui_{stem}.h")));
         forms_found += 1;
     }

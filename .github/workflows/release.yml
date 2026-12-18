@@ -33,6 +33,12 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # Qt 6: the interface is built from the .ui files with uic
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          cache: true
+
       - uses: Swatinem/rust-cache@v2
 
       - name: Build
@@ -43,6 +49,8 @@ jobs:
           tool: nextest
 
       - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: make test PROFILE=ci
 
   publish:

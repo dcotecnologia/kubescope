@@ -5,10 +5,12 @@ FROM ubuntu:22.04 AS linux
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# a C toolchain to link, git and curl for rustup and for the dependencies
+# a C toolchain to link, git and curl for rustup and for the dependencies, and Qt 6
+# (headers and uic) for the interface
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git build-essential pkg-config \
+        qt6-base-dev qt6-base-dev-tools libgl1-mesa-dev \
     && apt-get clean
 
 # the Rust toolchain lives in /opt, outside the folders the compose file mounts, and
