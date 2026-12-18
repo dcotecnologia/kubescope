@@ -15,6 +15,7 @@ pub mod crashreport;
 pub mod diagnostics;
 pub mod errors;
 pub mod forwards;
+pub mod forwards_page;
 pub mod highlight;
 pub mod host;
 pub mod i18n;

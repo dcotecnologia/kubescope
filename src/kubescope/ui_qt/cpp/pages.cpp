@@ -999,6 +999,25 @@ void MainWindow::watch_events() const {
             });
         }
     }
+    // the Forwards page: stop the one that is selected, stop all, take away those that ended
+    if (auto *table = find_in<QTableWidget>(impl_->window, "forwardsHost/forwardsTable")) {
+        if (auto *stop = find_in<QAbstractButton>(impl_->window, "forwardsHost/stopButton")) {
+            QObject::connect(stop, &QAbstractButton::clicked, &impl_->window, [table]() {
+                const auto rows = table->selectionModel()->selectedRows();
+                if (!rows.isEmpty()) {
+                    if (auto *item = table->item(rows.first().row(), 0)) {
+                        report("forward_stop", item->text().toStdString());
+                    }
+                }
+            });
+        }
+        if (auto *all = find_in<QAbstractButton>(impl_->window, "forwardsHost/stopAllButton")) {
+            QObject::connect(all, &QAbstractButton::clicked, &impl_->window, []() { report("forward_stop_all", ""); });
+        }
+        if (auto *clear = find_in<QAbstractButton>(impl_->window, "forwardsHost/clearButton")) {
+            QObject::connect(clear, &QAbstractButton::clicked, &impl_->window, []() { report("forward_clear", ""); });
+        }
+    }
     if (auto *login = impl_->window.findChild<QAbstractButton *>("loginButton")) {
         QObject::connect(login, &QAbstractButton::clicked, &impl_->window, []() { report("sign_in", ""); });
     }

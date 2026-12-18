@@ -14,6 +14,8 @@ use kubescope_core::cli_cluster::{Io, Terminal};
 use kubescope_core::client::Clusters;
 use kubescope_core::crashreport;
 use kubescope_core::i18n::{Languages, builtin_english_name};
+use kubescope_core::forwards;
+use kubescope_core::forwards_page;
 use kubescope_core::list_contexts;
 use kubescope_core::list_page;
 use kubescope_core::login::{self, LoginAction};
@@ -676,6 +678,20 @@ fn connect_overview(
                 });
             });
         }
+        "forward_stop" | "forward_stop_all" | "forward_clear" => {
+            let mut items = forwards::load();
+            match kind {
+                "forward_stop" => {
+                    if let Ok(number) = argument.parse() {
+                        forwards_page::stop(&mut items, number);
+                    }
+                }
+                "forward_stop_all" => forwards_page::stop_all(&mut items),
+                _ => forwards_page::clear(&mut items),
+            }
+            let _ = forwards::save(&items);
+            show_forwards(window, &items);
+        }
         "logs" => {
             let (Some(context), Some((kind, namespace, name))) = (
                 selected.borrow().clone(),
@@ -739,6 +755,9 @@ fn connect_overview(
             set_titles(window, page.parse().unwrap_or(0), button);
             *namespace.borrow_mut() = None;
             *ext_page.borrow_mut() = None;
+            if page == "5" {
+                show_forwards(window, &forwards::load());
+            }
             for name in ["podsButton", "logsButton"] {
                 window.set_visible(name, true);
             }
@@ -788,6 +807,19 @@ fn pin_tabs(keys: &[String], pages: &[kubescope_core::host::Page]) -> Vec<(Strin
             Some((key.clone(), title, button))
         })
         .collect()
+}
+
+/// Fills the table of the Forwards page.
+fn show_forwards(window: &kubescope_ui::MainWindow, items: &[forwards::Forward]) {
+    let labels: Vec<String> = forwards_page::COLUMNS.iter().map(|c| (*c).to_string()).collect();
+    window.set_headers("forwardsHost/forwardsTable", &labels);
+    window.set_table(
+        "forwardsHost/forwardsTable",
+        &forwards_page::rows(items),
+        i32::try_from(labels.len()).unwrap_or(1),
+        -1,
+        i32::MAX,
+    );
 }
 
 /// What reading a list gives: the namespaces, the cells of the rows and the key of each row.
