@@ -193,23 +193,11 @@ def chat_attach_icon(color: str = "#8696a0") -> QIcon:
     return _chat_canvas(paint)
 
 
-def _star(painter: QPainter, x: float, y: float, radius: float) -> None:
-    """A four-pointed star centered at (x, y)."""
-    inner = radius * 0.36
-    points = []
-    for index in range(8):
-        reach = radius if index % 2 == 0 else inner
-        angle = index * pi / 4
-        points.append(
-            QPointF(x + reach * sin(angle), y - reach * cos(angle)),
-        )
-    painter.drawPolygon(QPolygonF(points))
-
-
 def chat_sparkle_icon(
     color: str = "#ffffff", size: int = CHAT_SIZE, inside: str = "#3220a0"
 ) -> QIcon:
-    """A speech bubble with the star of an AI inside it."""
+    """A speech bubble that is the head of a smiling robot: antennas, ear
+    pieces, a visor with happy eyes."""
     pixmap = QPixmap(size * 2, size * 2)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
@@ -217,16 +205,25 @@ def chat_sparkle_icon(
     painter.scale(2 * size / CHAT_SIZE, 2 * size / CHAT_SIZE)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(color))
-    bubble = QPainterPath()
-    bubble.addRoundedRect(QRectF(2, 3, 18, 13.5), 5, 5)
+    head = QPainterPath()
+    head.addEllipse(QRectF(3.6, 2.6, 14.8, 14.2))
     tail = QPainterPath()
-    tail.moveTo(6.5, 15.5)
-    tail.lineTo(5, 20)
-    tail.lineTo(11, 16)
+    tail.moveTo(5.2, 14.2)
+    tail.lineTo(3.4, 19.6)
+    tail.lineTo(9.6, 16.4)
     tail.closeSubpath()
-    painter.drawPath(bubble.united(tail))
+    painter.drawPath(head.united(tail))
+    for x in (2.0, 17.8):  # the ear pieces
+        painter.drawRoundedRect(QRectF(x, 7, 2.2, 6.6), 1.1, 1.1)
+    for x in (2.5, 18.4):  # the antennas
+        painter.drawRoundedRect(QRectF(x, 2.6, 1.1, 4.4), 0.55, 0.55)
     painter.setBrush(QColor(inside))
-    _star(painter, 11, 9.7, 5.6)
+    painter.drawRoundedRect(QRectF(5.4, 6.2, 11.2, 7), 3.5, 3.5)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(_chat_pen(color, 1.1))
+    for x in (8.6, 13.4):  # the eyes, two happy arches
+        painter.drawArc(QRectF(x - 1.3, 8, 2.6, 2.6), 20 * 16, 140 * 16)
+    painter.drawArc(QRectF(9.7, 10.2, 2.6, 1.8), 200 * 16, 140 * 16)  # the smile
     painter.end()
     return QIcon(pixmap)
 
