@@ -21,6 +21,9 @@ public:
     /// The style sheet the form carries, written with the light colors.
     rust::String style_template() const;
     void set_style(rust::Str stylesheet) const;
+    /// Gives the button of that object name the line icon of a shape, in the colors for its
+    /// resting and its checked state; false when there is no such button.
+    bool set_icon(rust::Str button, rust::Str shape, rust::Str off, rust::Str on) const;
     /// Shows the window and runs the application until it closes; with a file name in
     /// `picture` it draws the window to that file and returns instead.
     int run(rust::Str picture) const;

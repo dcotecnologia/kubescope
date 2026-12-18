@@ -45,6 +45,44 @@ pub fn stylesheet(themes: &Themes, template: &str, text_size: i64, icons: Icons)
     sheet + &DIVIDER_STYLE.replace("DIVIDER_ICON", &divider)
 }
 
+/// How the window gives a button an icon: the button, the shape, the resting color and the
+/// checked color; it says whether the button exists.
+pub type SetIcon<'a> = &'a dyn Fn(&str, &str, &str, &str) -> bool;
+
+/// The icons of the side menu and of the buttons of the main window, in the theme's colors:
+/// muted at rest and the accent while the page is open; on the filled (accent) buttons
+/// the icon is the on-accent color, and on the light buttons the accent.
+pub fn set_icons(themes: &Themes, set: SetIcon) {
+    let muted = themes.themed("#4f5966", false);
+    let accent = themes.themed("#3220a0", false);
+    for (button, shape) in [
+        ("navOverview", "overview"),
+        ("navWorkloads", "workloads"),
+        ("navEvents", "events"),
+        ("navNodeGroups", "nodegroups"),
+        ("navNetwork", "network"),
+        ("navConfig", "config"),
+        ("navForwards", "forward"),
+    ] {
+        set(button, shape, &muted, &accent);
+    }
+    let on_accent = themes.themed("#ffffff", true);
+    for button in [
+        "workloadsRefreshButton",
+        "overviewRefreshButton",
+        "refreshButton",
+    ] {
+        set(button, "reload", &on_accent, &on_accent);
+    }
+    for (button, shape) in [
+        ("podsButton", "pods"),
+        ("detailsButton", "details"),
+        ("logsButton", "document"),
+    ] {
+        set(button, shape, &accent, &accent);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +117,22 @@ mod tests {
             assert!(sheet.contains(&format!("url(/icons/{name}.png)")), "{name}");
         }
         assert!(!sheet.contains("CHEVRON") && !sheet.contains("CLOSE_ICON"));
+    }
+
+    #[test]
+    fn the_menu_and_the_buttons_get_their_icons() {
+        let given = std::cell::RefCell::new(Vec::new());
+        set_icons(&themes(), &|button, shape, _, _| {
+            given
+                .borrow_mut()
+                .push((button.to_string(), shape.to_string()));
+            true
+        });
+        let given = given.into_inner();
+        assert!(given.contains(&("navEvents".to_string(), "events".to_string())));
+        assert!(given.contains(&("refreshButton".to_string(), "reload".to_string())));
+        assert!(given.contains(&("podsButton".to_string(), "pods".to_string())));
+        assert_eq!(given.len(), 13);
     }
 
     #[test]

@@ -46,6 +46,7 @@ fn main() {
         builder.cc_builder(move |cc| {
             cc.file("cpp/pages.cpp");
             cc.file("cpp/theme.cpp");
+            cc.file("cpp/icons.cpp");
             cc.file("cpp/kubescope/views/widgets.cpp");
             cc.include(&out);
             cc.include("cpp");

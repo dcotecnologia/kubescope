@@ -44,13 +44,19 @@ fn the_icons_of_the_style_sheet_are_drawn() {
     std::fs::remove_dir_all(folder).unwrap();
 }
 
+fn the_buttons_of_the_window_take_their_icons() {
+    let window = MainWindow::new();
+    assert!(window.set_icon("navOverview", "overview", "#4f5966", "#3220a0"));
+    assert!(!window.set_icon("noSuchButton", "overview", "#4f5966", "#3220a0"));
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 4] = [
+    let tests: [(&str, fn()); 5] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -62,6 +68,10 @@ fn main() {
         (
             "the_icons_of_the_style_sheet_are_drawn",
             the_icons_of_the_style_sheet_are_drawn,
+        ),
+        (
+            "the_buttons_of_the_window_take_their_icons",
+            the_buttons_of_the_window_take_their_icons,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

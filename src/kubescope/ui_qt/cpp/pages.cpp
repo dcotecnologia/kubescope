@@ -13,6 +13,8 @@
 #include <memory>
 
 #include "kubescope/pages.h"
+#include "kubescope/icons.h"
+#include <QAbstractButton>
 
 #include "kubescope/pages.h"
 #include "kubescope/views/widgets.h"
@@ -77,6 +79,15 @@ rust::String MainWindow::style_template() const {
 }
 
 void MainWindow::set_style(rust::Str stylesheet) const { impl_->window.setStyleSheet(text(stylesheet)); }
+
+bool MainWindow::set_icon(rust::Str button, rust::Str shape, rust::Str off, rust::Str on) const {
+    auto *target = impl_->window.findChild<QAbstractButton *>(text(button));
+    if (target == nullptr) {
+        return false;
+    }
+    target->setIcon(nav_icon(text(shape), QColor(text(off)), QColor(text(on))));
+    return true;
+}
 
 int MainWindow::run(rust::Str picture) const {
     impl_->window.show();

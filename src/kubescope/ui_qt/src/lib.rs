@@ -18,6 +18,7 @@ mod ffi {
         fn kubescope_ui_main_window() -> UniquePtr<MainWindow>;
         fn style_template(self: &MainWindow) -> String;
         fn set_style(self: &MainWindow, stylesheet: &str);
+        fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
         fn run(self: &MainWindow, picture: &str) -> i32;
         fn kubescope_ui_write_icon(kind: &str, color: &str, path: &str) -> bool;
 
@@ -63,6 +64,12 @@ impl MainWindow {
     /// Styles the window; the sheet is the template recolored for a theme.
     pub fn set_style(&self, stylesheet: &str) {
         self.0.set_style(stylesheet);
+    }
+
+    /// Gives a button (by its object name) the line icon of a shape, in the colors for its
+    /// resting and its checked state. False when the window has no such button.
+    pub fn set_icon(&self, button: &str, shape: &str, off: &str, on: &str) -> bool {
+        self.0.set_icon(button, shape, off, on)
     }
 
     /// Shows the window and runs the application until it closes. With a file name in
