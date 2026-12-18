@@ -987,6 +987,18 @@ void MainWindow::watch_events() const {
             });
         }
     }
+    if (auto *table = impl_->window.findChild<QTableWidget *>("workloadTable")) {
+        if (auto *button = impl_->window.findChild<QAbstractButton *>("logsButton")) {
+            QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [table]() {
+                const auto rows = table->selectionModel()->selectedRows();
+                if (!rows.isEmpty()) {
+                    if (auto *item = table->item(rows.first().row(), 0)) {
+                        report("logs", item->data(Qt::UserRole).toString().toStdString());
+                    }
+                }
+            });
+        }
+    }
     if (auto *login = impl_->window.findChild<QAbstractButton *>("loginButton")) {
         QObject::connect(login, &QAbstractButton::clicked, &impl_->window, []() { report("sign_in", ""); });
     }

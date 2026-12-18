@@ -676,6 +676,50 @@ fn connect_overview(
                 });
             });
         }
+        "logs" => {
+            let (Some(context), Some((kind, namespace, name))) = (
+                selected.borrow().clone(),
+                list_page::parse_key(argument)
+                    .map(|(k, n, m)| (k.to_string(), n.to_string(), m.to_string())),
+            ) else {
+                return;
+            };
+            if kind != "Pod" {
+                window.set_text("noticeLabel", "Logs are of pods: choose a pod");
+                return;
+            }
+            let clusters = Arc::clone(&details_clusters);
+            details_runtime.spawn(async move {
+                let result = async {
+                    // the first container of the pod, which is the one a single-container pod has
+                    let pod = clusters
+                        .resource_details(&context, &kind, &namespace, &name)
+                        .await?;
+                    let container = pod["spec"]["containers"][0]["name"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string();
+                    let query = kubescope_core::logs::LogQuery {
+                        tail_lines: Some(500),
+                        ..Default::default()
+                    };
+                    clusters
+                        .pod_logs(&context, &namespace, &name, &container, &query)
+                        .await
+                }
+                .await;
+                kubescope_ui::inbox::post(move |window| match result {
+                    Ok(text) => {
+                        window.set_text("viewerHost/sampleText", &text);
+                        window.show_page(3, "viewerHost/viewerTabs", 0, &format!("Logs: {name}"));
+                        set_titles(window, 3, "");
+                    }
+                    Err(error) => {
+                        window.set_text("noticeLabel", &error.to_string());
+                    }
+                });
+            });
+        }
         "filter" => {
             *words.borrow_mut() = argument.to_string();
             if let Some((_, name)) = *open_list.borrow() {

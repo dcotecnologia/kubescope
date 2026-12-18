@@ -110,3 +110,4 @@ Contexto sem login: falha do programa de login do kubeconfig ("auth exec command
 - O ABI das extensões agora inclui o `layout` do SDK: uma biblioteca antiga é recusada em vez de travar.
 - Ainda diferente do original: grupo RDS com ícone e linha vertical. O sino, Plugins e Custom Resources vêm das extensões notifications, plugins e custom-resources (a portar), não do núcleo. Os grupos Workloads/Network/Config agora começam fechados.
 - "Pin to the top": menu de botão direito nas entradas do menu (Pin/Unpin), abas fixadas na barra do topo (× e botão direito Close/Close all), guardadas em `pinned_views` como no original. Verificado offscreen só o desenho das abas; clique real, arrastar para reordenar e destaque da aba ativa não.
+- Logs de um pod: o botão Logs abre as últimas 500 linhas do primeiro container na página do visualizador. Não verificado contra um cluster real; faltam escolher container, seguir (follow), buscar e a janela de logs própria.
