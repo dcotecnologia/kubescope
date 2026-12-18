@@ -360,7 +360,26 @@ fn connect_overview(
     )
     .installed();
     // the code of an extension must outlive the app's use of it: the loader is never dropped
-    Box::leak(Box::new(kubescope_core::host::start(&host, &installed)));
+    let loader = Box::leak(Box::new(kubescope_core::host::start(&host, &installed)));
+    // the Extensions section of the Settings: one cell for each, with how it went
+    let cells: Vec<(String, String, i32)> = loader
+        .loaded()
+        .map(|one| {
+            let manifest = &one.installed.manifest;
+            let state = if one.ok() {
+                "Active".to_string()
+            } else {
+                format!("Not loaded: {}", one.error)
+            };
+            let origin = if one.installed.dev { " · development" } else { "" };
+            (
+                format!("{} {}", manifest.name, manifest.version),
+                format!("{}\n{state}{origin}", manifest.description),
+                2,
+            )
+        })
+        .collect();
+    window.set_info_grid("extensionsCardsGrid", &cells);
     let chats = host.registry.chats();
     if let Some(panel) = chats.first() {
         window.add_chat_panel(&panel.title);
