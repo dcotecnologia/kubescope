@@ -97,13 +97,49 @@ fn the_refresh_button_follows_the_page() {
     assert_eq!(window.is_visible("workloadsRefreshButton"), Some(true));
 }
 
+fn text_bars_and_choices_reach_the_widgets() {
+    let window = MainWindow::new();
+    assert!(window.set_text("nodesValue", "3 / 3"));
+    assert!(window.set_bar("cpuBar", 80, "warn"));
+    assert!(window.set_choices("contextCombo", &["a".to_string(), "b".to_string()], "b"));
+    assert!(!window.set_text("noSuchWidget", "x"));
+}
+
+fn work_posted_from_another_thread_runs_on_this_one() {
+    use std::rc::Rc;
+    use std::sync::{Arc, Mutex};
+    let window = Rc::new(MainWindow::new());
+    kubescope_ui::inbox::install(&window);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sender = Arc::clone(&seen);
+    let main = std::thread::current().id();
+    std::thread::spawn(move || {
+        kubescope_ui::inbox::post(move |window| {
+            window.set_text("nodesValue", "from another thread");
+            sender
+                .lock()
+                .unwrap()
+                .push(std::thread::current().id() == main);
+        });
+    })
+    .join()
+    .unwrap();
+    for _ in 0..50 {
+        kubescope_ui::process_events();
+        if !seen.lock().unwrap().is_empty() {
+            break;
+        }
+    }
+    assert_eq!(*seen.lock().unwrap(), vec![true]);
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 9] = [
+    let tests: [(&str, fn()); 11] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -135,6 +171,14 @@ fn main() {
         (
             "the_refresh_button_follows_the_page",
             the_refresh_button_follows_the_page,
+        ),
+        (
+            "text_bars_and_choices_reach_the_widgets",
+            text_bars_and_choices_reach_the_widgets,
+        ),
+        (
+            "work_posted_from_another_thread_runs_on_this_one",
+            work_posted_from_another_thread_runs_on_this_one,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

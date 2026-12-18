@@ -13,6 +13,20 @@
 #include <memory>
 
 #include "kubescope/pages.h"
+extern "C" void kubescope_ui_drain();
+extern "C" void kubescope_ui_event(const char *kind, std::size_t kind_length, const char *argument,
+                                   std::size_t argument_length);
+
+namespace {
+void report(const std::string &kind, const std::string &argument) {
+    kubescope_ui_event(kind.data(), kind.size(), argument.data(), argument.size());
+}
+}  // namespace
+#include <QComboBox>
+#include <QLabel>
+#include <QMetaObject>
+#include <QProgressBar>
+#include <QStyle>
 #include "kubescope/icons.h"
 #include <QAbstractButton>
 #include <QFrame>
@@ -114,8 +128,23 @@ struct MainWindow::Impl {
     }
 };
 
-MainWindow::MainWindow() : impl_(std::make_unique<Impl>()) {}
-MainWindow::~MainWindow() = default;
+namespace {
+QObject *wake_target = nullptr;  // the window that the posted work runs on
+}
+
+MainWindow::MainWindow() : impl_(std::make_unique<Impl>()) { wake_target = &impl_->window; }
+MainWindow::~MainWindow() {
+    if (wake_target == &impl_->window) {
+        wake_target = nullptr;
+    }
+}
+
+void kubescope_ui_wake() {
+    QObject *target = wake_target;
+    if (target != nullptr) {
+        QMetaObject::invokeMethod(target, []() { kubescope_ui_drain(); }, Qt::QueuedConnection);
+    }
+}
 
 rust::String MainWindow::style_template() const {
     return rust::String(impl_->window.styleSheet().toStdString());
@@ -199,6 +228,57 @@ int MainWindow::visible(rust::Str name) const {
     return target == nullptr ? -1 : static_cast<int>(!target->isHidden());
 }
 
+bool MainWindow::set_text(rust::Str name, rust::Str value) const {
+    auto *target = impl_->window.findChild<QWidget *>(text(name));
+    if (target == nullptr) {
+        return false;
+    }
+    return target->setProperty("text", text(value));
+}
+
+bool MainWindow::set_bar(rust::Str name, int percent, rust::Str level) const {
+    auto *bar = impl_->window.findChild<QProgressBar *>(text(name));
+    if (bar == nullptr) {
+        return false;
+    }
+    bar->setValue(percent);
+    bar->setProperty("level", text(level));
+    bar->style()->unpolish(bar);
+    bar->style()->polish(bar);
+    return true;
+}
+
+bool MainWindow::set_choices(rust::Str name, const rust::Vec<rust::String> &choices, rust::Str selected) const {
+    auto *combo = impl_->window.findChild<QComboBox *>(text(name));
+    if (combo == nullptr) {
+        return false;
+    }
+    const QSignalBlocker blocker(combo);
+    combo->clear();
+    for (const auto &choice : choices) {
+        combo->addItem(text(rust::Str(choice)));
+    }
+    const int index = combo->findText(text(selected));
+    combo->setCurrentIndex(index);
+    return true;
+}
+
+void MainWindow::watch_events() const {
+    for (const char *name : {"overviewRefreshButton", "refreshButton", "workloadsRefreshButton"}) {
+        if (auto *button = impl_->window.findChild<QAbstractButton *>(name)) {
+            const std::string kind = name;
+            QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [kind]() {
+                report("refresh", kind);
+            });
+        }
+    }
+    if (auto *combo = impl_->window.findChild<QComboBox *>("contextCombo")) {
+        QObject::connect(combo, &QComboBox::textActivated, &impl_->window, [](const QString &choice) {
+            report("context", choice.toStdString());
+        });
+    }
+}
+
 int MainWindow::current_page() const { return impl_->form.pages->currentIndex(); }
 
 int MainWindow::run(rust::Str picture) const {
@@ -261,3 +341,5 @@ bool kubescope_ui_write_icon(rust::Str kind, rust::Str color, rust::Str path) {
     painter.end();
     return pixmap.save(text(path), "PNG");
 }
+
+void kubescope_ui_process_events() { QCoreApplication::processEvents(); }

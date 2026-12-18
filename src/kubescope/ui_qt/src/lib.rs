@@ -6,6 +6,7 @@
 
 use cxx_qt_lib as _;
 
+pub mod inbox;
 pub mod navigation;
 
 #[cxx_qt::bridge]
@@ -28,6 +29,17 @@ mod ffi {
         fn geometry(self: &MainWindow, name: &str) -> String;
         fn click(self: &MainWindow, button: &str) -> bool;
         fn run(self: &MainWindow, picture: &str) -> i32;
+        fn set_text(self: &MainWindow, name: &str, text: &str) -> bool;
+        fn set_bar(self: &MainWindow, name: &str, percent: i32, level: &str) -> bool;
+        fn set_choices(
+            self: &MainWindow,
+            name: &str,
+            choices: &Vec<String>,
+            selected: &str,
+        ) -> bool;
+        fn watch_events(self: &MainWindow);
+        fn kubescope_ui_wake();
+        fn kubescope_ui_process_events();
         fn kubescope_ui_write_icon(kind: &str, color: &str, path: &str) -> bool;
 
         include!("kubescope/theme.h");
@@ -36,6 +48,38 @@ mod ffi {
         fn kubescope_ui_set_stylesheet(stylesheet: &str);
         fn kubescope_ui_palette_color(role: &str, disabled: bool) -> String;
     }
+}
+
+/// Called by C++ on the window's thread when work was posted from another one.
+#[unsafe(no_mangle)]
+pub extern "C" fn kubescope_ui_drain() {
+    inbox::drain();
+}
+
+/// Called by C++ when the person does something the window watches; the two texts are
+/// UTF-8 given as a pointer and a length.
+///
+/// # Safety
+///
+/// Each pointer must be valid for reading as many bytes as its length says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn kubescope_ui_event(
+    kind: *const u8,
+    kind_length: usize,
+    argument: *const u8,
+    argument_length: usize,
+) {
+    // SAFETY: the caller guarantees both pointers cover their lengths, as documented
+    let (kind, argument) = unsafe {
+        (
+            std::slice::from_raw_parts(kind, kind_length),
+            std::slice::from_raw_parts(argument, argument_length),
+        )
+    };
+    inbox::event(
+        &String::from_utf8_lossy(kind),
+        &String::from_utf8_lossy(argument),
+    );
 }
 
 /// The number of forms the application ships.
@@ -109,6 +153,26 @@ impl MainWindow {
         <[i32; 4]>::try_from(numbers).ok()
     }
 
+    /// Sets the text of a label or a button (by object name); false when there is none.
+    pub fn set_text(&self, name: &str, text: &str) -> bool {
+        self.0.set_text(name, text)
+    }
+
+    /// Fills a progress bar (0-100) and marks how full it is for the style sheet.
+    pub fn set_bar(&self, name: &str, percent: i32, level: &str) -> bool {
+        self.0.set_bar(name, percent, level)
+    }
+
+    /// Replaces the entries of a combo box; `selected` is chosen when it is among them.
+    pub fn set_choices(&self, name: &str, choices: &[String], selected: &str) -> bool {
+        self.0.set_choices(name, &choices.to_vec(), selected)
+    }
+
+    /// Starts reporting what the person does to the handler (see `inbox::on_event`).
+    pub fn watch_events(&self) {
+        self.0.watch_events();
+    }
+
     /// Whether a widget (by object name) is not hidden; None when there is no such widget.
     pub fn is_visible(&self, name: &str) -> Option<bool> {
         match self.0.visible(name) {
@@ -138,6 +202,16 @@ impl Default for MainWindow {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Lets the application handle what is waiting (the tests use it instead of running it).
+pub fn process_events() {
+    start_application();
+    ffi::kubescope_ui_process_events();
+}
+
+pub(crate) fn wake() {
+    ffi::kubescope_ui_wake();
 }
 
 /// Draws one of the small images the style sheet points at (`chevron`, `sort-up`,

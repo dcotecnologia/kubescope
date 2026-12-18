@@ -36,6 +36,15 @@ public:
     rust::String geometry(rust::Str name) const;
     /// Whether a widget (by object name) is not hidden: -1 when there is none.
     int visible(rust::Str name) const;
+    /// Sets the text of a label or a button (by object name); false when there is none.
+    bool set_text(rust::Str name, rust::Str text) const;
+    /// Fills a progress bar (percent 0-100) and marks how full it is (`level` styles it).
+    bool set_bar(rust::Str name, int percent, rust::Str level) const;
+    /// Replaces the entries of a combo box and selects `selected` when it is among them.
+    bool set_choices(rust::Str name, const rust::Vec<rust::String> &choices, rust::Str selected) const;
+    /// Reports to Rust what the person does: a click on a refresh button (`refresh`, the
+    /// button) and a choice in the context box (`context`, the name).
+    void watch_events() const;
     /// The page the stack shows.
     int current_page() const;
     /// Shows the window and runs the application until it closes; with a file name in
@@ -52,3 +61,9 @@ std::unique_ptr<MainWindow> kubescope_ui_main_window();
 /// Draws one of the small images style sheets point at (`chevron`, `sort-up`,
 /// `sort-down`, `close`, `check`, `divider`) in a color, to a PNG file.
 bool kubescope_ui_write_icon(rust::Str kind, rust::Str color, rust::Str path);
+
+/// Asks the window to run what the other threads posted; callable from any thread.
+void kubescope_ui_wake();
+
+/// Handles the events that are waiting, without running the application until it closes.
+void kubescope_ui_process_events();
