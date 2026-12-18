@@ -477,9 +477,58 @@ int MainWindow::set_navigation(const rust::Vec<rust::String> &buttons, const rus
             for (auto *other : all) {
                 other->setChecked(other == button);
             }
+            for (auto *extra : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
+                if (extra->property("extension").toBool()) {
+                    extra->setChecked(false);
+                }
+            }
         });
     }
     return found;
+}
+
+bool MainWindow::add_extension_entry(rust::Str section, rust::Str group, rust::Str title, rust::Str id) const {
+    auto *nav = impl_->window.findChild<QWidget *>("sidebarNav");
+    auto *layout = nav == nullptr ? nullptr : qobject_cast<QVBoxLayout *>(nav->layout());
+    if (layout == nullptr) {
+        return false;
+    }
+    const QString heading = text(section).toUpper();
+    const QString label_name = "extSection_" + text(section);
+    int at = layout->count();
+    if (at > 0 && layout->itemAt(at - 1)->spacerItem() != nullptr) {
+        --at;  // keep the spring at the foot of the menu
+    }
+    if (nav->findChild<QLabel *>(label_name) == nullptr) {
+        auto *label = new QLabel(heading, nav);
+        label->setObjectName(label_name);
+        if (auto *model = nav->findChild<QLabel *>("navSection")) {
+            label->setStyleSheet(model->styleSheet());
+            label->setFont(model->font());
+            label->setContentsMargins(model->contentsMargins());
+        }
+        layout->insertWidget(at++, label);
+    }
+    const QString caption = group.empty() ? text(title) : text(group) + " · " + text(title);
+    auto *button = new QPushButton(caption, nav);
+    button->setObjectName("extNav_" + text(id));
+    button->setProperty("nav", "true");
+    button->setProperty("extension", true);
+    button->setCheckable(true);
+    button->setMinimumHeight(24);
+    layout->insertWidget(at, button);
+    const std::string key = text(id).toStdString();
+    QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [this, button, key]() {
+        impl_->form.pages->setCurrentIndex(1);
+        impl_->show_refresh_button(1);
+        for (auto *other : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
+            if (other->property("nav").isValid()) {
+                other->setChecked(other == button);
+            }
+        }
+        report("extension_page", key);
+    });
+    return true;
 }
 
 int MainWindow::set_sections(const rust::Vec<rust::String> &buttons, const rust::Vec<rust::String> &frames) const {
@@ -706,6 +755,9 @@ bool MainWindow::set_headers(rust::Str name, const rust::Vec<rust::String> &labe
     auto *table = find_in<QTableWidget>(impl_->window, text(name));
     if (table == nullptr) {
         return false;
+    }
+    if (table->objectName() == QStringLiteral("workloadTable")) {
+        table->setSelectionMode(QAbstractItemView::ExtendedSelection);  // Ctrl and Shift pick many rows
     }
     QStringList heads;
     for (const auto &label : labels) {

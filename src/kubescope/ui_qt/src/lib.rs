@@ -23,6 +23,7 @@ mod ffi {
         fn set_style(self: &MainWindow, stylesheet: &str);
         fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
+        fn add_extension_entry(self: &MainWindow, section: &str, group: &str, title: &str, id: &str) -> bool;
         fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
         fn current_page(self: &MainWindow) -> i32;
         fn section_open(self: &MainWindow, frame: &str) -> i32;
@@ -181,6 +182,12 @@ impl MainWindow {
         let opened = self.0.set_navigation(&buttons, &numbers);
         let folded = self.0.set_sections(&sections, &frames);
         usize::try_from(opened + folded).unwrap_or(0)
+    }
+
+    /// Adds an entry of an extension to the side menu, under a heading of its own; it
+    /// reports `extension_page` with `id` when clicked.
+    pub fn add_extension_entry(&self, section: &str, group: &str, title: &str, id: &str) -> bool {
+        self.0.add_extension_entry(section, group, title, id)
     }
 
     /// The place of a widget (by object name) in the window as `x,y,width,height`.

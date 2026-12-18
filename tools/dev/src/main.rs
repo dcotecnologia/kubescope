@@ -100,6 +100,16 @@ fn link_extensions(root: &Path) {
         if !name.starts_with("kubescope-") || !folder.join("kubescope-extension.toml").is_file() {
             continue;
         }
+        // an extension written in Rust is built where it is, for the app to load it
+        if folder.join("Cargo.toml").is_file() {
+            let built = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+                .arg("build")
+                .current_dir(&folder)
+                .status();
+            if !built.is_ok_and(|status| status.success()) {
+                println!("dev: {name} did not build; it will not load");
+            }
+        }
         // one that does not link must not stop the app
         match store
             .prepare_link(&folder)

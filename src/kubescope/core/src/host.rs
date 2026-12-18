@@ -31,7 +31,6 @@ use crate::client::Clusters;
 use crate::loader::Session;
 use crate::login;
 use crate::logs::LogQuery;
-use crate::settings::Settings as AppSettings;
 use crate::store::Installed;
 use crate::writes::{CustomKind as AppCustomKind, WriteMode};
 
@@ -115,7 +114,9 @@ pub struct Shared {
     pub registry: Arc<Registry>,
     pub clusters: Arc<Clusters>,
     pub runtime: Handle,
-    pub settings: Arc<Mutex<AppSettings>>,
+    /// Whether the person turned the write mode on, kept by the window.
+    pub write_mode: Arc<std::sync::atomic::AtomicBool>,
+    pub language: Arc<Mutex<String>>,
     /// The context in use, kept by the window.
     pub current: Arc<Mutex<Option<String>>>,
     /// Where the extensions keep their files.
@@ -470,7 +471,7 @@ struct WriteBridge {
 
 impl WriteBridge {
     fn mode(&self) -> WriteMode {
-        if lock(&self.shared.settings).write_mode() {
+        if self.shared.write_mode.load(Ordering::SeqCst) {
             WriteMode::On
         } else {
             WriteMode::Off
@@ -563,11 +564,11 @@ struct AppInfo {
 
 impl App for AppInfo {
     fn write_mode(&self) -> bool {
-        lock(&self.shared.settings).write_mode()
+        self.shared.write_mode.load(Ordering::SeqCst)
     }
 
     fn language(&self) -> String {
-        lock(&self.shared.settings).language()
+        lock(&self.shared.language).clone()
     }
 
     fn resolved_language(&self) -> String {
@@ -839,6 +840,15 @@ impl Context for AppSession {
     }
 }
 
+/// Load the installed extensions into sessions of the app, once; the loader is kept for as
+/// long as the app runs, since the code of an extension must outlive what it made.
+pub fn start(shared: &Arc<Shared>, installed: &[Installed]) -> crate::loader::ExtensionLoader {
+    let mut loader = crate::loader::ExtensionLoader::new();
+    let make = |one: &Installed| -> Arc<dyn Session> { Arc::new(AppSession::new(one, shared)) };
+    loader.load_all(installed, &make);
+    loader
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -863,3 +873,4 @@ mod tests {
         assert!(!reads_only(&words("rds")));
     }
 }
+

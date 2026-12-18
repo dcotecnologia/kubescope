@@ -76,7 +76,13 @@ pub fn split_entry(entry: &str) -> (String, String) {
 
 /// Where the code of an extension is: its `lib` folder and its folder.
 fn roots(folder: &Path) -> Vec<PathBuf> {
-    vec![folder.join("lib"), folder.to_path_buf()]
+    vec![
+        folder.join("lib"),
+        folder.to_path_buf(),
+        // an extension run from the folder of its author (`make dev`) is built there
+        folder.join("target").join("debug"),
+        folder.join("target").join("release"),
+    ]
 }
 
 fn find_library(folder: &Path, module: &str) -> Option<PathBuf> {

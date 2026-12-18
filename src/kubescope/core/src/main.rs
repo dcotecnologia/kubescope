@@ -209,6 +209,8 @@ fn connect_overview(
     let sign_in_runtime = runtime.clone();
     let sign_in_clusters = Arc::clone(&clusters);
     let details_clusters = Arc::clone(&clusters);
+    let host_clusters = Arc::clone(&clusters);
+    let host_runtime = runtime.clone();
     let runtime = runtime.clone();
     overview_page::reset(window.as_ref());
     let load = {
@@ -222,7 +224,19 @@ fn connect_overview(
             window.set_busy("overviewRefreshButton", true, false);
             let clusters = Arc::clone(&clusters);
             runtime.spawn(async move {
-                let result = clusters.cluster_overview(&context).await;
+                // a cluster that never answers must not keep the loading for ever
+                let result = match tokio::time::timeout(
+                    std::time::Duration::from_secs(45),
+                    clusters.cluster_overview(&context),
+                )
+                .await
+                {
+                    Ok(result) => result,
+                    Err(_) => Err(kubescope_core::ClusterError::Request(
+                        "The cluster took too long to answer. Check the connection and refresh."
+                            .into(),
+                    )),
+                };
                 let sign_in = match &result {
                     Err(error) => sign_in_needed(&clusters, &context, &error.to_string()).await,
                     Ok(_) => None,
@@ -317,6 +331,86 @@ fn connect_overview(
             });
         }
     };
+    // the extensions that are installed (or linked by `make dev`) add their pages to the menu
+    let ext_page: Rc<RefCell<Option<kubescope_sdk::ui::TablePage>>> = Rc::new(RefCell::new(None));
+    let host = kubescope_core::host::Shared {
+        registry: Arc::new(kubescope_core::host::Registry::default()),
+        clusters: host_clusters,
+        runtime: host_runtime,
+        write_mode: Arc::new(std::sync::atomic::AtomicBool::new(
+            settings.borrow().write_mode(),
+        )),
+        language: Arc::new(std::sync::Mutex::new(settings.borrow().language())),
+        current: Arc::new(std::sync::Mutex::new(selected.borrow().clone())),
+        data: kubescope_core::paths::config_directory().join("extension-data"),
+    };
+    let host = Arc::new(host);
+    let installed = kubescope_core::store::ExtensionStore::new(
+        &kubescope_core::paths::config_directory().join("extensions"),
+        None,
+        VERSION,
+    )
+    .installed();
+    // the code of an extension must outlive the app's use of it: the loader is never dropped
+    Box::leak(Box::new(kubescope_core::host::start(&host, &installed)));
+    let ext_pages = host.registry.pages();
+    for (index, page) in ext_pages.iter().enumerate() {
+        window.add_extension_entry(
+            &page.spec.section,
+            &page.spec.group,
+            &page.spec.title,
+            &index.to_string(),
+        );
+    }
+    let ext_details_runtime = host.runtime.clone();
+    let ext_host = Arc::clone(&host);
+    let ext_runtime = host.runtime.clone();
+    let load_extension = {
+        let ext_page = Rc::clone(&ext_page);
+        move |window: &kubescope_ui::MainWindow| {
+            let Some(page) = ext_page.borrow().clone() else {
+                return;
+            };
+            let columns: Vec<String> = page.columns.clone();
+            window.set_headers("workloadTable", &columns);
+            window.set_table(
+                "workloadTable",
+                &[],
+                i32::try_from(columns.len()).unwrap_or(1),
+                -1,
+                i32::MAX,
+            );
+            window.set_loading("workloadTable", true);
+            window.set_busy("refreshButton", true, false);
+            ext_runtime.spawn_blocking(move || {
+                let rows = (page.load)();
+                kubescope_ui::inbox::post(move |window| {
+                    window.set_loading("workloadTable", false);
+                    match rows {
+                        Ok(rows) => {
+                            window.set_busy("refreshButton", false, true);
+                            let keys: Vec<String> = rows.iter().map(|r| r.key.clone()).collect();
+                            let cells: Vec<String> =
+                                rows.iter().flat_map(|r| r.cells.clone()).collect();
+                            window.set_row_keys(&keys);
+                            window.set_table(
+                                "workloadTable",
+                                &cells,
+                                i32::try_from(columns.len()).unwrap_or(1),
+                                -1,
+                                i32::MAX,
+                            );
+                            window.set_text("summaryLabel", &format!("{0} of {0}", rows.len()));
+                        }
+                        Err(error) => {
+                            window.set_busy("refreshButton", false, false);
+                            window.set_text("noticeLabel", &error);
+                        }
+                    }
+                });
+            });
+        }
+    };
     set_titles(window.as_ref(), 0, "navOverview");
     let settings = Rc::clone(settings);
     let themes = Rc::clone(themes);
@@ -326,6 +420,10 @@ fn connect_overview(
         }
         "save" => {
             let result = settings_page::save(window, &mut settings.borrow_mut(), &contexts);
+            ext_host.write_mode.store(
+                settings.borrow().write_mode(),
+                std::sync::atomic::Ordering::SeqCst,
+            );
             apply_look(window, &mut themes.borrow_mut(), &settings.borrow());
             // contexts that were switched off leave the box; one that came back returns
             let shown =
@@ -401,13 +499,61 @@ fn connect_overview(
                 }
             }
             *selected.borrow_mut() = Some(argument.to_string());
+            *ext_host.current.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Some(argument.to_string());
             load(window);
             load_list(window);
         }
         "refresh" | "retry" if kind == "retry" || argument == "overviewRefreshButton" => {
             load(window);
         }
+        "extension_page" => {
+            let Some(page) = argument
+                .parse::<usize>()
+                .ok()
+                .and_then(|index| ext_pages.get(index))
+            else {
+                return;
+            };
+            *open_list.borrow_mut() = None;
+            let mut parent = ();
+            let made = (page.spec.factory)(&mut parent);
+            *ext_page.borrow_mut() = made
+                .downcast::<kubescope_sdk::ui::TablePage>()
+                .ok()
+                .map(|table| *table);
+            let title = if page.spec.group.is_empty() {
+                page.spec.title.clone()
+            } else {
+                format!("{} · {}", page.spec.group, page.spec.title)
+            };
+            window.set_text("pageTitle", &title);
+            window.set_text("pageSubtitle", &page.spec.subtitle);
+            load_extension(window);
+        }
+        "refresh" if ext_page.borrow().is_some() && open_list.borrow().is_none() => {
+            load_extension(window)
+        }
         "refresh" => load_list(window),
+        "details" if ext_page.borrow().is_some() && open_list.borrow().is_none() => {
+            let Some(details) = ext_page.borrow().as_ref().and_then(|p| p.details.clone()) else {
+                return;
+            };
+            let key = argument.to_string();
+            ext_details_runtime.spawn_blocking(move || {
+                let result = details(&key);
+                kubescope_ui::inbox::post(move |window| match result {
+                    Ok(text) => {
+                        window.set_text("viewerHost/sampleText", &text);
+                        window.show_page(3, "viewerHost/viewerTabs", 0, &key);
+                        set_titles(window, 3, "");
+                    }
+                    Err(error) => {
+                        window.set_text("noticeLabel", &error);
+                    }
+                });
+            });
+        }
         "details" => {
             let (Some(context), Some((kind, namespace, name))) = (
                 selected.borrow().clone(),
@@ -448,6 +594,7 @@ fn connect_overview(
             let (page, button) = argument.split_once(':').unwrap_or((argument, ""));
             set_titles(window, page.parse().unwrap_or(0), button);
             *namespace.borrow_mut() = None;
+            *ext_page.borrow_mut() = None;
             *open_list.borrow_mut() = if page == "1" {
                 list_page::source_of(button).zip(page_titles::list_name(button))
             } else {
