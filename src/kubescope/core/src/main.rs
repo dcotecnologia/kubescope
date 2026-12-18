@@ -13,10 +13,10 @@ use kubescope_core::cli::{Dispatch, Environment, run};
 use kubescope_core::cli_cluster::{Io, Terminal};
 use kubescope_core::client::Clusters;
 use kubescope_core::crashreport;
+use kubescope_core::i18n::{Languages, builtin_english_name};
 use kubescope_core::list_contexts;
 use kubescope_core::overview_page;
 use kubescope_core::page_titles;
-use kubescope_core::i18n::{Languages, builtin_english_name};
 use kubescope_core::settings::Settings;
 use kubescope_core::settings_page;
 use kubescope_core::theme::Themes;
@@ -73,11 +73,15 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
     window.set_visible("sidebarRule", false);
     window.set_text("footerVersion", &format!("v{VERSION}"));
     window.set_text("settingsHost/saveButton", "Save");
-    let options = settings_options(&mut themes);
-    settings_page::load(window.as_ref(), &settings, &options, &|text| text.to_string());
+    let (contexts, current) = list_contexts().unwrap_or_default();
+    let mut options = settings_options(&mut themes);
+    options.contexts.clone_from(&contexts);
+    settings_page::load(window.as_ref(), &settings, &options, &|text| {
+        text.to_string()
+    });
     let settings = Rc::new(RefCell::new(settings));
     let themes = Rc::new(RefCell::new(themes));
-    connect_overview(&window, runtime, &themes, &settings);
+    connect_overview(&window, runtime, &themes, &settings, (contexts, current));
     if let Ok(button) = std::env::var("KUBESCOPE_CLICK") {
         window.click(&button); // the screenshots use it to open a page
     }
@@ -130,6 +134,7 @@ fn settings_options(themes: &mut Themes) -> settings_page::Options {
             .collect(),
         terminals: vec![pair("Automatic", "")],
         timezones: settings_page::timezone_entries("Local time"),
+        contexts: Vec::new(),
     }
 }
 
@@ -141,12 +146,13 @@ fn connect_overview(
     runtime: &tokio::runtime::Handle,
     themes: &Rc<RefCell<Themes>>,
     settings: &Rc<RefCell<Settings>>,
+    (contexts, current): (Vec<String>, Option<String>),
 ) {
     kubescope_ui::inbox::install(window);
     let clusters = Arc::new(Clusters::new());
-    let (contexts, current) = list_contexts().unwrap_or_default();
     let selected = overview_page::show_contexts(window.as_ref(), &contexts, current.as_deref());
     let selected = Rc::new(RefCell::new(selected));
+    let contexts = contexts.clone();
     let runtime = runtime.clone();
     overview_page::reset(window.as_ref());
     let load = {
@@ -179,7 +185,7 @@ fn connect_overview(
     let themes = Rc::clone(themes);
     kubescope_ui::inbox::on_event(move |window, kind, argument| match kind {
         "save" => {
-            let result = settings_page::save(window, &mut settings.borrow_mut());
+            let result = settings_page::save(window, &mut settings.borrow_mut(), &contexts);
             apply_look(window, &mut themes.borrow_mut(), &settings.borrow());
             window.set_text(
                 "settingsHost/noticeLabel",

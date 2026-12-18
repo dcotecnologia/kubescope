@@ -193,13 +193,33 @@ fn tables_show_bars_while_they_load() {
     assert!(!window.set_loading("noSuchTable", true));
 }
 
+fn tables_and_lists_take_and_give_back_their_cells() {
+    let window = MainWindow::new();
+    let cells: Vec<String> = ["a", "alias", "ns", "1", "b", "", "", "0"]
+        .iter()
+        .map(|cell| (*cell).to_string())
+        .collect();
+    assert!(window.set_table("settingsHost/contextsTable", &cells, 4, 3, 1));
+    assert_eq!(window.table_rows("settingsHost/contextsTable"), Some(2));
+    assert_eq!(
+        window.table_cell("settingsHost/contextsTable", 0, 1),
+        "alias"
+    );
+    assert_eq!(window.table_cell("settingsHost/contextsTable", 0, 3), "1");
+    assert_eq!(window.table_cell("settingsHost/contextsTable", 1, 3), "0");
+    assert_eq!(window.table_rows("noSuchTable"), None);
+    let files = vec!["/a".to_string(), "/b".to_string()];
+    assert!(window.set_list("settingsHost/kubeconfigList", &files));
+    assert_eq!(window.list_items("settingsHost/kubeconfigList"), files);
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 14] = [
+    let tests: [(&str, fn()); 15] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -251,6 +271,10 @@ fn main() {
         (
             "tables_show_bars_while_they_load",
             tables_show_bars_while_they_load,
+        ),
+        (
+            "tables_and_lists_take_and_give_back_their_cells",
+            tables_and_lists_take_and_give_back_their_cells,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

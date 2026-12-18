@@ -4,7 +4,7 @@
 //! The page talks to the window through `Form`, so what it does can be tested without Qt.
 
 use crate::ClusterError;
-use crate::settings::{Settings, TEXT_SIZES, TRAY_ICONS};
+use crate::settings::{Settings, TEXT_SIZES, TRAY_ICONS, default_context_name};
 
 /// The widget that holds the page.
 const HOST: &str = "settingsHost/";
@@ -18,6 +18,18 @@ pub trait Form {
     fn is_checked(&self, name: &str) -> Option<bool>;
     fn set_combo(&self, name: &str, entries: &[Entry], selected: &str) -> bool;
     fn combo_value(&self, name: &str) -> String;
+    fn set_table(
+        &self,
+        name: &str,
+        cells: &[String],
+        columns: i32,
+        check_column: i32,
+        read_only: i32,
+    ) -> bool;
+    fn table_cell(&self, name: &str, row: i32, column: i32) -> String;
+    fn set_list(&self, name: &str, items: &[String]) -> bool;
+    fn list_items(&self, name: &str) -> Vec<String>;
+    fn set_visible(&self, name: &str, visible: bool) -> bool;
 }
 
 impl Form for kubescope_ui::MainWindow {
@@ -36,6 +48,33 @@ impl Form for kubescope_ui::MainWindow {
     fn combo_value(&self, name: &str) -> String {
         kubescope_ui::MainWindow::combo_value(self, name)
     }
+
+    fn set_table(
+        &self,
+        name: &str,
+        cells: &[String],
+        columns: i32,
+        check_column: i32,
+        read_only: i32,
+    ) -> bool {
+        kubescope_ui::MainWindow::set_table(self, name, cells, columns, check_column, read_only)
+    }
+
+    fn table_cell(&self, name: &str, row: i32, column: i32) -> String {
+        kubescope_ui::MainWindow::table_cell(self, name, row, column)
+    }
+
+    fn set_list(&self, name: &str, items: &[String]) -> bool {
+        kubescope_ui::MainWindow::set_list(self, name, items)
+    }
+
+    fn list_items(&self, name: &str) -> Vec<String> {
+        kubescope_ui::MainWindow::list_items(self, name)
+    }
+
+    fn set_visible(&self, name: &str, visible: bool) -> bool {
+        kubescope_ui::MainWindow::set_visible(self, name, visible)
+    }
 }
 
 /// The lists the combo boxes offer; the window knows them, the settings do not.
@@ -45,6 +84,8 @@ pub struct Options {
     pub themes: Vec<Entry>,
     pub terminals: Vec<Entry>,
     pub timezones: Vec<Entry>,
+    /// The contexts of the kubeconfig, in the order the table lists them.
+    pub contexts: Vec<String>,
 }
 
 /// The check boxes of the form and the setting each one holds.
@@ -117,10 +158,70 @@ pub fn load(
         &options.timezones,
         &settings.timezone(),
     );
+    load_clusters(form, settings, &options.contexts);
+}
+
+/// The columns of the table of contexts: name, alias, default namespace, connected.
+const CONTEXT_COLUMNS: i32 = 4;
+
+fn load_clusters(form: &dyn Form, settings: &Settings, contexts: &[String]) {
+    let aliases = settings.context_aliases();
+    let disabled = settings.disabled_contexts();
+    let mut cells = Vec::new();
+    for context in contexts {
+        cells.push(context.clone());
+        cells.push(
+            aliases
+                .get(context)
+                .cloned()
+                .unwrap_or_else(|| default_context_name(context)),
+        );
+        cells.push(settings.default_namespace(context));
+        cells.push(if disabled.contains(context) { "0" } else { "1" }.to_string());
+    }
+    form.set_table(&name("contextsTable"), &cells, CONTEXT_COLUMNS, 3, 1);
+    let files = settings.kubeconfig_files();
+    form.set_list(&name("kubeconfigList"), &files);
+    form.set_visible(&name("kubeconfigList"), !files.is_empty());
+    form.set_visible(&name("kubeconfigRemoveButton"), !files.is_empty());
+}
+
+/// Takes the contexts and the kubeconfig files of the form into the settings.
+fn save_clusters(form: &dyn Form, settings: &mut Settings, contexts: &[String]) {
+    let table = name("contextsTable");
+    let mut aliases = settings.context_aliases();
+    let mut namespaces = settings.context_namespaces();
+    let mut disabled = settings.disabled_contexts();
+    for (row, context) in contexts.iter().enumerate() {
+        let row = i32::try_from(row).unwrap_or(i32::MAX);
+        let alias = form.table_cell(&table, row, 1);
+        if alias == default_context_name(context) || alias.trim().is_empty() {
+            aliases.remove(context); // the name it has anyway is not an alias
+        } else {
+            aliases.insert(context.clone(), alias);
+        }
+        namespaces.insert(
+            context.clone(),
+            form.table_cell(&table, row, 2).trim().to_string(),
+        );
+        if form.table_cell(&table, row, 3) == "1" {
+            disabled.remove(context);
+        } else {
+            disabled.insert(context.clone());
+        }
+    }
+    settings.set_context_aliases(&aliases);
+    settings.set_default_namespaces(&namespaces);
+    settings.set_disabled_contexts(&disabled);
+    settings.set_kubeconfig_files(&form.list_items(&name("kubeconfigList")));
 }
 
 /// Takes the choices of the form into the settings and saves them.
-pub fn save(form: &dyn Form, settings: &mut Settings) -> Result<(), ClusterError> {
+pub fn save(
+    form: &dyn Form,
+    settings: &mut Settings,
+    contexts: &[String],
+) -> Result<(), ClusterError> {
     let checked = |widget: &str| form.is_checked(&name(widget));
     if let Some(value) = checked("rememberCheck") {
         settings.set_remember_last_context(value);
@@ -167,6 +268,7 @@ pub fn save(form: &dyn Form, settings: &mut Settings) -> Result<(), ClusterError
     if !zone.is_empty() {
         settings.set_timezone(&zone);
     }
+    save_clusters(form, settings, contexts);
     settings.save()
 }
 
@@ -191,6 +293,8 @@ mod tests {
     struct Fake {
         checks: RefCell<BTreeMap<String, bool>>,
         combos: RefCell<BTreeMap<String, String>>,
+        cells: RefCell<BTreeMap<(i32, i32), String>>,
+        lists: RefCell<Vec<String>>,
     }
 
     impl Form for Fake {
@@ -214,6 +318,32 @@ mod tests {
         fn combo_value(&self, name: &str) -> String {
             self.combos.borrow().get(name).cloned().unwrap_or_default()
         }
+        fn set_table(&self, _: &str, cells: &[String], columns: i32, _: i32, _: i32) -> bool {
+            for (index, cell) in cells.iter().enumerate() {
+                let index = i32::try_from(index).unwrap();
+                self.cells
+                    .borrow_mut()
+                    .insert((index / columns, index % columns), cell.clone());
+            }
+            true
+        }
+        fn table_cell(&self, _: &str, row: i32, column: i32) -> String {
+            self.cells
+                .borrow()
+                .get(&(row, column))
+                .cloned()
+                .unwrap_or_default()
+        }
+        fn set_list(&self, _: &str, items: &[String]) -> bool {
+            *self.lists.borrow_mut() = items.to_vec();
+            true
+        }
+        fn list_items(&self, _: &str) -> Vec<String> {
+            self.lists.borrow().clone()
+        }
+        fn set_visible(&self, _: &str, _: bool) -> bool {
+            true
+        }
     }
 
     fn options() -> Options {
@@ -223,6 +353,7 @@ mod tests {
             themes: vec![pair("Light", "light"), pair("Dark", "dark")],
             terminals: vec![pair("Automatic", "")],
             timezones: timezone_entries("Local time"),
+            contexts: vec!["arn:aws:eks:us-east-1:1:cluster/shop".into(), "kind".into()],
         }
     }
 
@@ -258,7 +389,7 @@ mod tests {
             &[("Dark".into(), "dark".into())],
             "dark",
         );
-        save(&form, &mut settings).unwrap();
+        save(&form, &mut settings, &options().contexts).unwrap();
         let mut again = Settings::at(&folder.path().join("settings.json"));
         again.load();
         assert!(again.debug_logging());
@@ -267,10 +398,30 @@ mod tests {
     }
 
     #[test]
+    fn the_contexts_are_named_and_switched_off_from_the_table() {
+        let (folder, mut settings) = settings();
+        let contexts = options().contexts;
+        let form = Fake::default();
+        load(&form, &settings, &options(), &|text| text.to_string());
+        assert_eq!(form.table_cell("", 0, 1), "shop");
+        assert_eq!(form.table_cell("", 0, 3), "1");
+        form.cells.borrow_mut().insert((0, 1), "Shop prod".into());
+        form.cells.borrow_mut().insert((1, 2), "dev".into());
+        form.cells.borrow_mut().insert((1, 3), "0".into());
+        save(&form, &mut settings, &contexts).unwrap();
+        let mut again = Settings::at(&folder.path().join("settings.json"));
+        again.load();
+        assert_eq!(again.display_name(&contexts[0]), "Shop prod");
+        assert_eq!(again.default_namespace("kind"), "dev");
+        assert!(again.disabled_contexts().contains("kind"));
+        assert!(!again.context_aliases().contains_key("kind"));
+    }
+
+    #[test]
     fn a_form_without_a_widget_leaves_the_setting_alone() {
         let (_folder, mut settings) = settings();
         settings.set_debug_logging(true);
-        save(&Fake::default(), &mut settings).unwrap();
+        save(&Fake::default(), &mut settings, &[]).unwrap();
         assert!(settings.debug_logging());
     }
 
@@ -278,6 +429,10 @@ mod tests {
     fn the_zones_start_with_the_local_time() {
         let entries = timezone_entries("Local time");
         assert_eq!(entries[0], ("Local time".to_string(), "auto".to_string()));
-        assert!(entries.iter().any(|(_, value)| value == "America/Sao_Paulo"));
+        assert!(
+            entries
+                .iter()
+                .any(|(_, value)| value == "America/Sao_Paulo")
+        );
     }
 }

@@ -57,6 +57,14 @@ public:
     /// Says in the middle of an empty table why it has no row; empty text takes it away.
     bool set_empty_message(rust::Str name, rust::Str message) const;
     bool is_loading(rust::Str name) const;
+    /// Fills a table from `cells`, row after row; `check_column` holds a box ("1" is checked) and
+    /// the columns whose bit is set in `read_only` cannot be edited.
+    bool set_table(rust::Str name, const rust::Vec<rust::String> &cells, int columns, int check_column,
+                   int read_only) const;
+    rust::String table_cell(rust::Str name, int row, int column) const;
+    int table_rows(rust::Str name) const;
+    bool set_list(rust::Str name, const rust::Vec<rust::String> &items) const;
+    rust::Vec<rust::String> list_items(rust::Str name) const;
     /// Sets the state of the dot beside the context box (`unknown`, `ok`, `error`, `auth`).
     void set_health(rust::Str state, rust::Str tooltip) const;
     /// The arrows of the entries that fold a section, in a color.

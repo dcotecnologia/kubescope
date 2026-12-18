@@ -45,6 +45,18 @@ mod ffi {
         fn set_loading(self: &MainWindow, name: &str, loading: bool) -> bool;
         fn set_empty_message(self: &MainWindow, name: &str, message: &str) -> bool;
         fn is_loading(self: &MainWindow, name: &str) -> bool;
+        fn set_table(
+            self: &MainWindow,
+            name: &str,
+            cells: &Vec<String>,
+            columns: i32,
+            check_column: i32,
+            read_only: i32,
+        ) -> bool;
+        fn table_cell(self: &MainWindow, name: &str, row: i32, column: i32) -> String;
+        fn table_rows(self: &MainWindow, name: &str) -> i32;
+        fn set_list(self: &MainWindow, name: &str, items: &Vec<String>) -> bool;
+        fn list_items(self: &MainWindow, name: &str) -> Vec<String>;
         fn set_health(self: &MainWindow, state: &str, tooltip: &str);
         fn set_checked(self: &MainWindow, name: &str, checked: bool) -> bool;
         fn is_checked(self: &MainWindow, name: &str) -> i32;
@@ -209,6 +221,41 @@ impl MainWindow {
     /// Says in the middle of an empty table why it has no row; an empty text takes it away.
     pub fn set_empty_message(&self, table: &str, message: &str) -> bool {
         self.0.set_empty_message(table, message)
+    }
+
+    /// Fills a table from `cells`, row after row (`columns` to a row). The cell of `check_column`
+    /// is a box ("1" is checked, "0" not); the columns whose bit is set in `read_only` cannot be
+    /// edited. False when there is no such table.
+    pub fn set_table(
+        &self,
+        name: &str,
+        cells: &[String],
+        columns: i32,
+        check_column: i32,
+        read_only: i32,
+    ) -> bool {
+        self.0
+            .set_table(name, &cells.to_vec(), columns, check_column, read_only)
+    }
+
+    /// The text of a cell ("1"/"0" for a box).
+    pub fn table_cell(&self, name: &str, row: i32, column: i32) -> String {
+        self.0.table_cell(name, row, column)
+    }
+
+    /// The rows of a table; None when there is no such table.
+    pub fn table_rows(&self, name: &str) -> Option<usize> {
+        usize::try_from(self.0.table_rows(name)).ok()
+    }
+
+    /// Replaces the lines of a list.
+    pub fn set_list(&self, name: &str, items: &[String]) -> bool {
+        self.0.set_list(name, &items.to_vec())
+    }
+
+    /// The lines of a list.
+    pub fn list_items(&self, name: &str) -> Vec<String> {
+        self.0.list_items(name)
     }
 
     /// Whether the bars of a table are on.

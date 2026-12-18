@@ -406,6 +406,81 @@ void MainWindow::set_shimmer(rust::Str accent, rust::Str bars, rust::Str words, 
     impl_->shimmer_animated = animated;
 }
 
+bool MainWindow::set_table(rust::Str name, const rust::Vec<rust::String> &cells, int columns, int check_column,
+                           int read_only) const {
+    auto *table = find_in<QTableWidget>(impl_->window, text(name));
+    if (table == nullptr || columns <= 0) {
+        return false;
+    }
+    const int rows = static_cast<int>(cells.size()) / columns;
+    table->clearContents();
+    table->setRowCount(rows);
+    for (int row = 0; row < rows; ++row) {
+        for (int column = 0; column < columns; ++column) {
+            const QString value = text(rust::Str(cells[static_cast<std::size_t>(row * columns + column)]));
+            if (column == check_column) {
+                auto *holder = new QWidget();
+                auto *layout = new QHBoxLayout(holder);
+                layout->setContentsMargins(0, 0, 0, 0);
+                layout->setAlignment(Qt::AlignCenter);
+                auto *box = new QCheckBox();
+                box->setChecked(value == QStringLiteral("1"));
+                layout->addWidget(box);
+                table->setCellWidget(row, column, holder);
+                continue;
+            }
+            auto *item = new QTableWidgetItem(value);
+            item->setToolTip(value);
+            if ((read_only >> column) & 1) {
+                item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+            }
+            table->setItem(row, column, item);
+        }
+    }
+    table->setTextElideMode(Qt::ElideMiddle);
+    return true;
+}
+
+rust::String MainWindow::table_cell(rust::Str name, int row, int column) const {
+    auto *table = find_in<QTableWidget>(impl_->window, text(name));
+    if (table == nullptr) {
+        return rust::String();
+    }
+    if (auto *holder = table->cellWidget(row, column)) {
+        auto *box = holder->findChild<QCheckBox *>();
+        return rust::String(box != nullptr && box->isChecked() ? "1" : "0");
+    }
+    auto *item = table->item(row, column);
+    return item == nullptr ? rust::String() : rust::String(item->text().toStdString());
+}
+
+int MainWindow::table_rows(rust::Str name) const {
+    auto *table = find_in<QTableWidget>(impl_->window, text(name));
+    return table == nullptr ? -1 : table->rowCount();
+}
+
+bool MainWindow::set_list(rust::Str name, const rust::Vec<rust::String> &items) const {
+    auto *list = find_in<QListWidget>(impl_->window, text(name));
+    if (list == nullptr) {
+        return false;
+    }
+    list->clear();
+    for (const auto &item : items) {
+        list->addItem(text(rust::Str(item)));
+    }
+    return true;
+}
+
+rust::Vec<rust::String> MainWindow::list_items(rust::Str name) const {
+    rust::Vec<rust::String> items;
+    if (auto *list = find_in<QListWidget>(impl_->window, text(name))) {
+        for (int row = 0; row < list->count(); ++row) {
+            items.push_back(rust::String(list->item(row)->text().toStdString()));
+        }
+    }
+    return items;
+}
+
 LoadingShimmer *MainWindow::shimmer_of(const QString &name) const {
     Impl &impl = *impl_;
     if (auto *known = impl.shimmers.value(name, nullptr)) {
