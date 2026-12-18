@@ -3,13 +3,13 @@
 use std::io::{BufRead, IsTerminal};
 use std::process::ExitCode;
 
-use kubescope_core::about::VERSION;
 use kubescope_core::ansi;
 use kubescope_core::app;
 use kubescope_core::cli::{Dispatch, Environment, run};
 use kubescope_core::cli_cluster::{Io, Terminal};
 use kubescope_core::crashreport;
 use kubescope_core::settings::Settings;
+use kubescope_core::theme::Themes;
 use kubescope_core::updates::Github;
 
 struct Stdin;
@@ -25,6 +25,36 @@ impl Terminal for Stdin {
             Ok(0) | Err(_) => None,
             Ok(_) => Some(line.trim_end_matches(['\r', '\n']).to_string()),
         }
+    }
+}
+
+/// The folder of the files that ship with the app (themes, languages, icons): the one in
+/// `KUBESCOPE_RESOURCES`, else the source tree the program was built from.
+fn resources() -> std::path::PathBuf {
+    std::env::var_os("KUBESCOPE_RESOURCES").map_or_else(
+        || std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".."),
+        std::path::PathBuf::from,
+    )
+}
+
+/// Opens the window with the theme of the settings. `KUBESCOPE_PICTURE` names a file to
+/// draw the window to instead of running it (the tests and screenshots use it).
+fn open_window(io: &mut Io) -> ExitCode {
+    let settings = Settings::open();
+    let mut themes = match Themes::new(&resources().join("themes")) {
+        Ok(themes) => themes,
+        Err(error) => {
+            let _ = writeln!(io.err, "{}: {error}", app::COMMAND);
+            return ExitCode::FAILURE;
+        }
+    };
+    themes.set_theme(&settings.theme());
+    let (roles, disabled) = themes.palette();
+    kubescope_ui::apply_palette(&roles, &disabled);
+    let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
+    match kubescope_ui::run_main_window(&picture) {
+        0 => ExitCode::SUCCESS,
+        _ => ExitCode::FAILURE,
     }
 }
 
@@ -51,16 +81,7 @@ fn main() -> ExitCode {
     };
     match runtime.block_on(run(&arguments, &environment, &mut io, &Github)) {
         Dispatch::Done(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
-        Dispatch::Window => {
-            // the window comes with the Qt layer
-            let _ = writeln!(
-                io.out,
-                "{} {VERSION}: the window is not available in this build yet; try `{} --help`",
-                app::NAME,
-                app::COMMAND
-            );
-            ExitCode::SUCCESS
-        }
+        Dispatch::Window => open_window(&mut io),
         Dispatch::Extension(arguments) => {
             let _ = writeln!(
                 io.err,

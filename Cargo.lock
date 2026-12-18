@@ -1319,6 +1319,7 @@ dependencies = [
  "k8s-openapi",
  "kube",
  "kubescope-sdk",
+ "kubescope-ui",
  "libc",
  "libloading",
  "regex",

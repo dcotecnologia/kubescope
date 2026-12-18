@@ -16,3 +16,7 @@ cxx-qt-lib = { version = "0.10", default-features = false, features = ["qt_gui"]
 
 [build-dependencies]
 cxx-qt-build = "0.10"
+
+[[test]]
+name = "qt"
+harness = false

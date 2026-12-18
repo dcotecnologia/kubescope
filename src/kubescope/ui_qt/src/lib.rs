@@ -13,6 +13,7 @@ mod ffi {
 
         fn kubescope_ui_forms_that_open() -> i32;
         fn kubescope_ui_application();
+        fn kubescope_ui_run_main_window(picture: &str) -> i32;
 
         include!("kubescope/theme.h");
 
@@ -38,6 +39,13 @@ pub fn forms_that_open() -> i32 {
     ffi::kubescope_ui_forms_that_open()
 }
 
+/// Opens the main window and runs the application until it closes. With a file name in
+/// `picture` it draws the window to that file and returns, which is what the tests use.
+pub fn run_main_window(picture: &str) -> i32 {
+    start_application();
+    ffi::kubescope_ui_run_main_window(picture)
+}
+
 /// Applies a theme to the whole application: Fusion, the palette (Qt role names with
 /// their colors) and the color of disabled text. Starts the application if it is not.
 pub fn apply_palette(roles: &[(&str, String)], disabled: &str) {
@@ -59,25 +67,4 @@ pub fn set_stylesheet(stylesheet: &str) {
 pub fn palette_color(role: &str, disabled: bool) -> String {
     start_application();
     ffi::kubescope_ui_palette_color(role, disabled)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_palette_of_a_theme_reaches_the_application() {
-        apply_palette(
-            &[("Window", "#101820".into()), ("Text", "#fafafa".into())],
-            "#777777",
-        );
-        assert_eq!(palette_color("Window", false), "#101820");
-        assert_eq!(palette_color("Text", false), "#fafafa");
-        assert_eq!(palette_color("Text", true), "#777777");
-    }
-
-    #[test]
-    fn every_form_opens_with_its_promoted_widgets() {
-        assert_eq!(forms_that_open(), FORMS);
-    }
 }

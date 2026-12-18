@@ -4,6 +4,7 @@
 #include <QDialog>
 #include <QMainWindow>
 #include <QWidget>
+#include <QString>
 #include <memory>
 
 #include "kubescope/pages.h"
@@ -51,4 +52,25 @@ void kubescope_ui_application() {
     // Never deleted: tearing it down at process exit, from whichever thread exits, crashes Qt.
     static QApplication *application = new QApplication(argc, argv);
     (void)application;
+}
+
+namespace {
+/// The window of the application: the form of the main window, filled in step by step.
+struct MainWindow {
+    QMainWindow window;
+    Ui_MainWindow form;
+    MainWindow() { form.setupUi(&window); }
+};
+}  // namespace
+
+int kubescope_ui_run_main_window(rust::Str picture) {
+    kubescope_ui_application();
+    MainWindow main;
+    main.window.show();
+    if (picture.size() > 0) {
+        // for the tests and screenshots: draw the window to a file and leave
+        const QString path = QString::fromUtf8(picture.data(), static_cast<int>(picture.size()));
+        return main.window.grab().save(path) ? 0 : 1;
+    }
+    return QApplication::exec();
 }

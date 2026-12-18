@@ -13,6 +13,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+kubescope-ui = { version = "3.0.0", path = "../ui_qt" }
 kubescope-sdk = { version = "2.0.0", git = "https://github.com/dcotecnologia/kubescope-sdk", branch = "feat/rust-core" }
 chrono-tz = "0.10"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
