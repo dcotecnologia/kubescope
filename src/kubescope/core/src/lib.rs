@@ -25,6 +25,7 @@ pub mod logs;
 pub mod manifest;
 pub mod notices;
 pub mod overview;
+pub mod overview_view;
 pub mod paths;
 pub mod pods;
 pub(crate) mod pyish;
