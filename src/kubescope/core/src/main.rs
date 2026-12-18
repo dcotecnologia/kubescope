@@ -68,6 +68,7 @@ fn open_window(io: &mut Io) -> ExitCode {
     window_style::set_icons(&themes, &|button, shape, off, on| {
         window.set_icon(button, shape, off, on)
     });
+    window.wire_navigation();
     let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
     match window.run(&picture) {
         0 => ExitCode::SUCCESS,

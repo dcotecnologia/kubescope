@@ -24,6 +24,16 @@ public:
     /// Gives the button of that object name the line icon of a shape, in the colors for its
     /// resting and its checked state; false when there is no such button.
     bool set_icon(rust::Str button, rust::Str shape, rust::Str off, rust::Str on) const;
+    /// Makes each button of `buttons` (by object name) open the page of `pages` in the stack
+    /// and be the only one checked; returns how many were found.
+    int set_navigation(const rust::Vec<rust::String> &buttons, const rust::Vec<int> &pages) const;
+    /// Makes each button of `buttons` fold or unfold the frame of `frames` of the same
+    /// position; the frames start folded. Returns how many pairs were found.
+    int set_sections(const rust::Vec<rust::String> &buttons, const rust::Vec<rust::String> &frames) const;
+    /// Clicks the button of that object name; false when there is none.
+    bool click(rust::Str button) const;
+    /// The page the stack shows.
+    int current_page() const;
     /// Shows the window and runs the application until it closes; with a file name in
     /// `picture` it draws the window to that file and returns instead.
     int run(rust::Str picture) const;

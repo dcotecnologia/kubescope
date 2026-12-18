@@ -89,6 +89,60 @@ bool MainWindow::set_icon(rust::Str button, rust::Str shape, rust::Str off, rust
     return true;
 }
 
+int MainWindow::set_navigation(const rust::Vec<rust::String> &buttons, const rust::Vec<int> &pages) const {
+    QList<QAbstractButton *> all;
+    for (const auto &name : buttons) {
+        if (auto *button = impl_->window.findChild<QAbstractButton *>(text(rust::Str(name)))) {
+            all.append(button);
+        }
+    }
+    int found = 0;
+    for (std::size_t index = 0; index < buttons.size() && index < pages.size(); ++index) {
+        auto *button = impl_->window.findChild<QAbstractButton *>(text(rust::Str(buttons[index])));
+        if (button == nullptr) {
+            continue;
+        }
+        ++found;
+        const int page = pages[index];
+        button->setAutoExclusive(false);  // the window keeps the checked state itself
+        button->setCheckable(true);
+        QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [this, all, button, page]() {
+            impl_->form.pages->setCurrentIndex(page);
+            for (auto *other : all) {
+                other->setChecked(other == button);
+            }
+        });
+    }
+    return found;
+}
+
+int MainWindow::set_sections(const rust::Vec<rust::String> &buttons, const rust::Vec<rust::String> &frames) const {
+    int found = 0;
+    for (std::size_t index = 0; index < buttons.size() && index < frames.size(); ++index) {
+        auto *button = impl_->window.findChild<QAbstractButton *>(text(rust::Str(buttons[index])));
+        auto *frame = impl_->window.findChild<QWidget *>(text(rust::Str(frames[index])));
+        if (button == nullptr || frame == nullptr) {
+            continue;
+        }
+        ++found;
+        button->setCheckable(false);
+        frame->setVisible(false);
+        QObject::connect(button, &QAbstractButton::clicked, frame, [frame]() { frame->setVisible(!frame->isVisible()); });
+    }
+    return found;
+}
+
+bool MainWindow::click(rust::Str button) const {
+    auto *target = impl_->window.findChild<QAbstractButton *>(text(button));
+    if (target == nullptr) {
+        return false;
+    }
+    target->click();
+    return true;
+}
+
+int MainWindow::current_page() const { return impl_->form.pages->currentIndex(); }
+
 int MainWindow::run(rust::Str picture) const {
     impl_->window.show();
     if (picture.size() > 0) {

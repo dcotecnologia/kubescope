@@ -50,13 +50,29 @@ fn the_buttons_of_the_window_take_their_icons() {
     assert!(!window.set_icon("noSuchButton", "overview", "#4f5966", "#3220a0"));
 }
 
+fn the_side_menu_opens_pages_and_folds_sections() {
+    let window = MainWindow::new();
+    assert_eq!(window.wire_navigation(), 27 + 4 + 3);
+    assert_eq!(window.current_page(), 0);
+    assert!(window.click("navForwards"));
+    assert_eq!(window.current_page(), 5);
+    assert!(window.click("navPods"));
+    assert_eq!(window.current_page(), 1);
+    assert!(window.click("settingsButton"));
+    assert_eq!(window.current_page(), 2);
+    assert!(window.click("navOverview"));
+    assert_eq!(window.current_page(), 0);
+    assert!(window.click("navWorkloads"));
+    assert_eq!(window.current_page(), 0, "a section only folds");
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 5] = [
+    let tests: [(&str, fn()); 6] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -72,6 +88,10 @@ fn main() {
         (
             "the_buttons_of_the_window_take_their_icons",
             the_buttons_of_the_window_take_their_icons,
+        ),
+        (
+            "the_side_menu_opens_pages_and_folds_sections",
+            the_side_menu_opens_pages_and_folds_sections,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

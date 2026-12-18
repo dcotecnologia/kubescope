@@ -6,6 +6,8 @@
 
 use cxx_qt_lib as _;
 
+pub mod navigation;
+
 #[cxx_qt::bridge]
 mod ffi {
     unsafe extern "C++" {
@@ -19,6 +21,10 @@ mod ffi {
         fn style_template(self: &MainWindow) -> String;
         fn set_style(self: &MainWindow, stylesheet: &str);
         fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
+        fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
+        fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
+        fn current_page(self: &MainWindow) -> i32;
+        fn click(self: &MainWindow, button: &str) -> bool;
         fn run(self: &MainWindow, picture: &str) -> i32;
         fn kubescope_ui_write_icon(kind: &str, color: &str, path: &str) -> bool;
 
@@ -70,6 +76,35 @@ impl MainWindow {
     /// resting and its checked state. False when the window has no such button.
     pub fn set_icon(&self, button: &str, shape: &str, off: &str, on: &str) -> bool {
         self.0.set_icon(button, shape, off, on)
+    }
+
+    /// Wires the side menu: each button opens its page, and the section buttons fold their
+    /// entries. Returns how many buttons of the tables the window has.
+    pub fn wire_navigation(&self) -> usize {
+        let pages = navigation::pages();
+        let buttons: Vec<String> = pages.iter().map(|(name, _)| (*name).to_string()).collect();
+        let numbers: Vec<i32> = pages.iter().map(|(_, page)| *page).collect();
+        let sections: Vec<String> = navigation::SECTIONS
+            .iter()
+            .map(|(b, _)| (*b).into())
+            .collect();
+        let frames: Vec<String> = navigation::SECTIONS
+            .iter()
+            .map(|(_, f)| (*f).into())
+            .collect();
+        let opened = self.0.set_navigation(&buttons, &numbers);
+        let folded = self.0.set_sections(&sections, &frames);
+        usize::try_from(opened + folded).unwrap_or(0)
+    }
+
+    /// The page of the stack that shows.
+    pub fn current_page(&self) -> i32 {
+        self.0.current_page()
+    }
+
+    /// Clicks a button by its object name; false when there is no such button.
+    pub fn click(&self, button: &str) -> bool {
+        self.0.click(button)
     }
 
     /// Shows the window and runs the application until it closes. With a file name in
