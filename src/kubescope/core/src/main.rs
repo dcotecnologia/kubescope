@@ -166,7 +166,10 @@ fn connect_overview(
             current,
         )
     };
-    let selected = overview_page::show_contexts(window.as_ref(), &shown, wanted.as_deref());
+    let selected =
+        overview_page::show_contexts(window.as_ref(), &shown, wanted.as_deref(), &|name| {
+            settings.borrow().display_name(name)
+        });
     let selected = Rc::new(RefCell::new(selected));
     let contexts = contexts.clone();
     let list_runtime = runtime.clone();
@@ -270,7 +273,9 @@ fn connect_overview(
                 .clone()
                 .filter(|name| shown.contains(name))
                 .or_else(|| shown.first().cloned());
-            overview_page::show_contexts(window, &shown, now.as_deref());
+            overview_page::show_contexts(window, &shown, now.as_deref(), &|name| {
+                settings.borrow().display_name(name)
+            });
             if now != before {
                 *selected.borrow_mut() = now;
                 load(window);

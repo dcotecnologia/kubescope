@@ -16,6 +16,8 @@ pub trait View {
     fn set_text(&self, name: &str, text: &str) -> bool;
     fn set_bar(&self, name: &str, percent: i32, level: &str) -> bool;
     fn set_choices(&self, name: &str, choices: &[String], selected: &str) -> bool;
+    /// Fills a box with (what it shows, the value it stands for); `selected` is a value.
+    fn set_entries(&self, name: &str, entries: &[(String, String)], selected: &str) -> bool;
     fn set_visible(&self, name: &str, visible: bool) -> bool;
     fn set_health(&self, state: &str, tooltip: &str);
 }
@@ -31,6 +33,10 @@ impl View for kubescope_ui::MainWindow {
 
     fn set_choices(&self, name: &str, choices: &[String], selected: &str) -> bool {
         kubescope_ui::MainWindow::set_choices(self, name, choices, selected)
+    }
+
+    fn set_entries(&self, name: &str, entries: &[(String, String)], selected: &str) -> bool {
+        kubescope_ui::MainWindow::set_combo(self, name, entries, selected)
     }
 
     fn set_visible(&self, name: &str, visible: bool) -> bool {
@@ -72,14 +78,20 @@ pub fn wanted_context(
     if remember { last.or(current) } else { current }
 }
 
-/// Fills the context box and returns the context that is selected.
+/// Fills the context box, each context under the name the person gave it (`label`), and
+/// returns the context that is selected.
 pub fn show_contexts(
     view: &dyn View,
     contexts: &[String],
     current: Option<&str>,
+    label: &dyn Fn(&str) -> String,
 ) -> Option<String> {
     let selected = initial_context(contexts, current);
-    view.set_choices("contextCombo", contexts, selected.as_deref().unwrap_or(""));
+    let entries: Vec<(String, String)> = contexts
+        .iter()
+        .map(|context| (label(context), context.clone()))
+        .collect();
+    view.set_entries("contextCombo", &entries, selected.as_deref().unwrap_or(""));
     selected
 }
 
@@ -173,6 +185,15 @@ mod tests {
             true
         }
 
+        fn set_entries(&self, name: &str, entries: &[(String, String)], selected: &str) -> bool {
+            self.choices.borrow_mut().push((
+                name.into(),
+                entries.iter().map(|(label, _)| label.clone()).collect(),
+                selected.into(),
+            ));
+            true
+        }
+
         fn set_choices(&self, name: &str, choices: &[String], selected: &str) -> bool {
             self.choices
                 .borrow_mut()
@@ -219,7 +240,10 @@ mod tests {
     #[test]
     fn the_context_box_is_filled_and_the_selection_returned() {
         let view = Fake::default();
-        let selected = show_contexts(&view, &names(&["a", "b"]), Some("b"));
+        let selected = show_contexts(&view, &names(&["a", "b"]), Some("b"), &|name| {
+            name.to_uppercase()
+        });
+        assert_eq!(view.choices.borrow()[0].1, ["A", "B"]);
         assert_eq!(selected, Some("b".into()));
         let choices = view.choices.borrow();
         assert_eq!(choices[0].0, "contextCombo");

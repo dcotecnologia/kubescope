@@ -643,8 +643,10 @@ void MainWindow::watch_events() const {
         QObject::connect(reset, &QAbstractButton::clicked, &impl_->window, []() { report("reset_shortcuts", ""); });
     }
     if (auto *combo = impl_->window.findChild<QComboBox *>("contextCombo")) {
-        QObject::connect(combo, &QComboBox::textActivated, &impl_->window, [](const QString &choice) {
-            report("context", choice.toStdString());
+        // the box shows the friendly name; what it reports is the real name of the context
+        QObject::connect(combo, &QComboBox::activated, &impl_->window, [combo](int index) {
+            const QVariant data = combo->itemData(index);
+            report("context", (data.isValid() ? data.toString() : combo->itemText(index)).toStdString());
         });
     }
 }
