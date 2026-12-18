@@ -184,24 +184,25 @@ fn connect_overview(
     };
     load(window.as_ref());
     // the list the page shows, when a list is what it shows
-    let open_list: Rc<RefCell<Option<(&'static str, &'static str)>>> = Rc::new(RefCell::new(None));
+    let open_list: Rc<RefCell<Option<(list_page::Source, &'static str)>>> =
+        Rc::new(RefCell::new(None));
     let load_list = {
         let selected = Rc::clone(&selected);
         let open_list = Rc::clone(&open_list);
         let runtime = list_runtime;
         move |window: &kubescope_ui::MainWindow| {
-            let (Some(context), Some((kind, name))) =
+            let (Some(context), Some((source, name))) =
                 (selected.borrow().clone(), *open_list.borrow())
             else {
                 return;
             };
-            list_page::show_loading(window, kind, &|text| text.into());
+            list_page::show_loading(window, source, &|text| text.into());
             let clusters = Arc::clone(&list_clusters);
             runtime.spawn(async move {
-                let result = clusters.cluster_resources(&context, None, kind).await;
-                kubescope_ui::inbox::post(move |window| match result {
-                    Ok((_, rows)) => {
-                        list_page::show_rows(window, kind, name, &rows, &|text| text.into())
+                let rows = read_list(&clusters, &context, source).await;
+                kubescope_ui::inbox::post(move |window| match rows {
+                    Ok(rows) => {
+                        list_page::show_rows(window, source, name, &rows, &|text| text.into());
                     }
                     Err(error) => {
                         let banner =
@@ -245,7 +246,7 @@ fn connect_overview(
             let (page, button) = argument.split_once(':').unwrap_or((argument, ""));
             set_titles(window, page.parse().unwrap_or(0), button);
             *open_list.borrow_mut() = if page == "1" {
-                list_page::kind_of(button).zip(page_titles::list_name(button))
+                list_page::source_of(button).zip(page_titles::list_name(button))
             } else {
                 None
             };
@@ -254,6 +255,25 @@ fn connect_overview(
         _ => {}
     });
     window.watch_events();
+}
+
+/// The rows of a list, read from the cluster.
+async fn read_list(
+    clusters: &Clusters,
+    context: &str,
+    source: list_page::Source,
+) -> Result<Vec<Vec<String>>, kubescope_core::ClusterError> {
+    Ok(match source {
+        list_page::Source::Pods => list_page::pod_rows(&clusters.pods(context, None).await?.1),
+        list_page::Source::Workloads(kind) => {
+            list_page::workload_rows(&clusters.workloads(context, None, Some(&[kind])).await?.1)
+        }
+        list_page::Source::Resources(kind) => {
+            let rows = clusters.cluster_resources(context, None, kind).await?.1;
+            let columns = list_page::headers(source, &|text| text.into()).len();
+            list_page::resource_rows(&rows, columns)
+        }
+    })
 }
 
 /// Puts the title and the subtitle of a page at the top of the window.
