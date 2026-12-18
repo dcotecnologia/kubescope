@@ -94,12 +94,18 @@ restart` does). Each of these asks for confirmation first (Cancel is the
   its manifests are neither stored, logged nor shown, and a Secret that cannot be
   read falls back to the labels of the Deployments, StatefulSets and DaemonSets the
   release installed. It needs `list` and `get` on `secrets`.
-- **Secret values are never shown.** The Secrets list shows only the type and the
-  number of keys. **Details** of a Secret replaces every value in `data` and
-  `stringData` with `<redacted>` before it reaches the screen, and drops the
-  `last-applied-configuration` annotation, which repeats them. The role you give
-  KubeScope still needs `get` and `list` on `secrets`; leave it out if you do not
-  want the Secrets list.
+- **Secret values stay hidden unless you ask.** The Secrets list shows only the
+  type and the number of keys. **Details** of a Secret replaces every value in
+  `data` and `stringData` with `<redacted>` before it reaches the screen, and drops
+  the `last-applied-configuration` annotation, which repeats them. Only with the
+  write mode on and a yes from the cluster (an access review of `get` on that
+  Secret; a review that fails counts as no), a **Show values** button on that tab
+  reads the Secret again and,
+  after you confirm, shows the decoded values on that tab alone. They live in memory
+  only, are never logged, never sent to the Gabi chat, never written to disk or
+  to the cache, are not on by default, and **Hide values** (or closing the tab)
+  puts `<redacted>` back. The role you give KubeScope still needs `get` and `list`
+  on `secrets`; leave it out if you do not want the Secrets list.
 - **The sign-in check and button run the cloud CLIs, not the app.** To tell whether
   you are signed in, the app runs `aws sts get-caller-identity` and `aws configure
 get` for the profile your kubeconfig names, and reads that profile from the

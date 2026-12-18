@@ -8,6 +8,7 @@ terminal. `allowed_actions` only asks the cluster what the person may
 do. No Qt.
 """
 
+import base64
 import json
 import logging
 import os
@@ -117,7 +118,12 @@ _PERMISSIONS = {
 }
 
 
-def _may(context: str, namespace: str, permission: tuple[str, str, str, str]) -> bool:
+def _may(
+    context: str,
+    namespace: str,
+    permission: tuple[str, str, str, str],
+    name: str = "",
+) -> bool:
     verb, group, resource, subresource = permission
     attributes = {
         "namespace": namespace,
@@ -125,6 +131,8 @@ def _may(context: str, namespace: str, permission: tuple[str, str, str, str]) ->
         "group": group,
         "resource": resource,
     }
+    if name:  # a role may allow some objects of a kind and not the others
+        attributes["name"] = name
     if subresource:
         attributes["subresource"] = subresource
     data = _write(
@@ -158,6 +166,45 @@ def allowed_actions(context: str, namespace: str) -> frozenset[str]:
             logger.debug("Could not review %s; offering it", shape)
             allowed.add(shape)
     return frozenset(allowed)
+
+
+_READ_SECRET = ("get", "", "secrets", "")
+
+
+def may_reveal_secret(context: str, namespace: str, name: str) -> bool:
+    """Whether the cluster lets the person read this Secret (the same question
+    as `kubectl auth can-i get secret/<name>`).
+
+    Unlike the buttons of the write mode, a review that fails or is not
+    understood says no: the values are shown only when the cluster agrees.
+    """
+    try:
+        return _may(context, namespace, _READ_SECRET, name) is True
+    except ClusterError, ValueError, KeyError, TypeError:
+        logger.debug("Could not review the reading of a Secret; not offering it")
+        return False
+
+
+def reveal_secret(context: str, namespace: str, name: str) -> dict[str, str]:
+    """The values of a Secret, decoded, for the person to read.
+
+    The only path that returns them: it is behind the write mode and the
+    permission of the cluster, never logged and never sent to the assistant.
+    """
+    if not may_reveal_secret(context, namespace, name):
+        raise ClusterError(f"You are not allowed to read the Secret {name}")
+    document = cluster._get_json(
+        cluster._resource_path("secrets", namespace, name), context
+    )
+    values: dict[str, str] = {}
+    for key, value in (document.get("stringData") or {}).items():
+        values[key] = str(value)
+    for key, value in (document.get("data") or {}).items():
+        try:
+            values[key] = base64.b64decode(value).decode()
+        except ValueError:  # not text: say what it is, do not print its bytes
+            values[key] = f"<binary, {len(str(value)) * 3 // 4} bytes>"
+    return values
 
 
 def delete_pod(context: str, namespace: str, name: str) -> None:

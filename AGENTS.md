@@ -52,7 +52,7 @@ Keep the layers separate and the dependency direction one-way
     installed, downloads the release file, verifies its sha256 and installs it;
     `dialogs/update_dialog.py` is the dialog and the worker thread that run it.
 - `src/kubescope/writes.py`
-  - The actions that change a cluster (delete or evict a Pod, scale or restart a Deployment, and the shell and port-forward commands). No Qt; only reachable through the write mode.
+  - The actions that change a cluster (delete or evict a Pod, scale or restart a Deployment, and the shell and port-forward commands, and `reveal_secret`, which reads the decoded values of a Secret for the **Show values** button, never logged or sent to the assistant). No Qt; only reachable through the write mode.
 - The SDK (`kubescope.sdk`, the project `kubescope-sdk` next to this one)
   - The contract an extension is written against (protocols, permissions, events,
     contributions) and the code that both the app and the extensions use (the models
