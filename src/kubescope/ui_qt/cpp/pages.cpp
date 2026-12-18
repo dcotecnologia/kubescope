@@ -68,7 +68,11 @@ QString text(rust::Str value) { return QString::fromUtf8(value.data(), static_ca
 struct MainWindow::Impl {
     QMainWindow window;
     Ui_MainWindow form;
-    Impl() { form.setupUi(&window); }
+    Impl() {
+        form.setupUi(&window);
+        // what is left of the side menu goes below the entries, not between them
+        form.sidebarNavLayout->addStretch(1);
+    }
 };
 
 MainWindow::MainWindow() : impl_(std::make_unique<Impl>()) {}
@@ -139,6 +143,15 @@ bool MainWindow::click(rust::Str button) const {
     }
     target->click();
     return true;
+}
+
+rust::String MainWindow::geometry(rust::Str name) const {
+    auto *target = impl_->window.findChild<QWidget *>(text(name));
+    if (target == nullptr) {
+        return rust::String();
+    }
+    const QRect rect(target->mapTo(&impl_->window, QPoint(0, 0)), target->size());
+    return rust::String(QString("%1,%2,%3,%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height()).toStdString());
 }
 
 int MainWindow::current_page() const { return impl_->form.pages->currentIndex(); }

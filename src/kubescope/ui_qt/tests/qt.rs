@@ -66,13 +66,25 @@ fn the_side_menu_opens_pages_and_folds_sections() {
     assert_eq!(window.current_page(), 0, "a section only folds");
 }
 
+fn the_menu_entries_sit_at_the_top_of_the_side_menu() {
+    let window = MainWindow::new();
+    window.wire_navigation();
+    let picture = std::env::temp_dir().join(format!("kubescope-menu-{}.png", std::process::id()));
+    assert_eq!(window.run(picture.to_str().unwrap()), 0); // shows the window, so it has a layout
+    std::fs::remove_file(picture).unwrap();
+    let section = window.geometry("navSection").unwrap();
+    let overview = window.geometry("navOverview").unwrap();
+    assert!(section[3] < 40, "the section title is {} high", section[3]);
+    assert!(overview[1] < section[1] + 80, "Cluster is under the title");
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 6] = [
+    let tests: [(&str, fn()); 7] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -92,6 +104,10 @@ fn main() {
         (
             "the_side_menu_opens_pages_and_folds_sections",
             the_side_menu_opens_pages_and_folds_sections,
+        ),
+        (
+            "the_menu_entries_sit_at_the_top_of_the_side_menu",
+            the_menu_entries_sit_at_the_top_of_the_side_menu,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

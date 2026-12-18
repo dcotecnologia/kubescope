@@ -24,6 +24,7 @@ mod ffi {
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
         fn current_page(self: &MainWindow) -> i32;
+        fn geometry(self: &MainWindow, name: &str) -> String;
         fn click(self: &MainWindow, button: &str) -> bool;
         fn run(self: &MainWindow, picture: &str) -> i32;
         fn kubescope_ui_write_icon(kind: &str, color: &str, path: &str) -> bool;
@@ -95,6 +96,16 @@ impl MainWindow {
         let opened = self.0.set_navigation(&buttons, &numbers);
         let folded = self.0.set_sections(&sections, &frames);
         usize::try_from(opened + folded).unwrap_or(0)
+    }
+
+    /// The place of a widget (by object name) in the window as `x,y,width,height`.
+    pub fn geometry(&self, name: &str) -> Option<[i32; 4]> {
+        let text = self.0.geometry(name);
+        let numbers: Vec<i32> = text
+            .split(',')
+            .filter_map(|part| part.parse().ok())
+            .collect();
+        <[i32; 4]>::try_from(numbers).ok()
     }
 
     /// The page of the stack that shows.
