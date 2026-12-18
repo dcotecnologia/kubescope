@@ -13,7 +13,13 @@ mod ffi {
 
         fn kubescope_ui_forms_that_open() -> i32;
         fn kubescope_ui_application();
-        fn kubescope_ui_run_main_window(picture: &str) -> i32;
+
+        type MainWindow;
+        fn kubescope_ui_main_window() -> UniquePtr<MainWindow>;
+        fn style_template(self: &MainWindow) -> String;
+        fn set_style(self: &MainWindow, stylesheet: &str);
+        fn run(self: &MainWindow, picture: &str) -> i32;
+        fn kubescope_ui_write_icon(kind: &str, color: &str, path: &str) -> bool;
 
         include!("kubescope/theme.h");
 
@@ -39,11 +45,45 @@ pub fn forms_that_open() -> i32 {
     ffi::kubescope_ui_forms_that_open()
 }
 
-/// Opens the main window and runs the application until it closes. With a file name in
-/// `picture` it draws the window to that file and returns, which is what the tests use.
-pub fn run_main_window(picture: &str) -> i32 {
+/// The main window, built from its form.
+pub struct MainWindow(cxx::UniquePtr<ffi::MainWindow>);
+
+impl MainWindow {
+    /// Builds the window (and starts the application if it is not started).
+    pub fn new() -> Self {
+        start_application();
+        Self(ffi::kubescope_ui_main_window())
+    }
+
+    /// The style sheet the form carries, written with the light colors.
+    pub fn style_template(&self) -> String {
+        self.0.style_template()
+    }
+
+    /// Styles the window; the sheet is the template recolored for a theme.
+    pub fn set_style(&self, stylesheet: &str) {
+        self.0.set_style(stylesheet);
+    }
+
+    /// Shows the window and runs the application until it closes. With a file name in
+    /// `picture` it draws the window to that file and returns, which is what the tests use.
+    pub fn run(&self, picture: &str) -> i32 {
+        self.0.run(picture)
+    }
+}
+
+impl Default for MainWindow {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Draws one of the small images the style sheet points at (`chevron`, `sort-up`,
+/// `sort-down`, `close`, `check`, `divider`) in a color (`#rrggbb`) to a PNG file.
+pub fn write_icon(kind: &str, color: &str, path: &std::path::Path) -> bool {
     start_application();
-    ffi::kubescope_ui_run_main_window(picture)
+    path.to_str()
+        .is_some_and(|path| ffi::kubescope_ui_write_icon(kind, color, path))
 }
 
 /// Applies a theme to the whole application: Fusion, the palette (Qt role names with

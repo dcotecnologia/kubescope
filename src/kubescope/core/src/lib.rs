@@ -40,6 +40,7 @@ pub mod shortcuts;
 pub mod store;
 pub mod theme;
 pub mod updates;
+pub mod window_style;
 pub mod writes;
 
 use kube::config::Kubeconfig;

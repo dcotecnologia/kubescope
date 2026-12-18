@@ -4,6 +4,11 @@
 #include <QDialog>
 #include <QMainWindow>
 #include <QWidget>
+#include <QColor>
+#include <QPainter>
+#include <QPen>
+#include <QPixmap>
+#include <QPolygonF>
 #include <QString>
 #include <memory>
 
@@ -55,22 +60,81 @@ void kubescope_ui_application() {
 }
 
 namespace {
-/// The window of the application: the form of the main window, filled in step by step.
-struct MainWindow {
-    QMainWindow window;
-    Ui_MainWindow form;
-    MainWindow() { form.setupUi(&window); }
-};
+QString text(rust::Str value) { return QString::fromUtf8(value.data(), static_cast<int>(value.size())); }
 }  // namespace
 
-int kubescope_ui_run_main_window(rust::Str picture) {
-    kubescope_ui_application();
-    MainWindow main;
-    main.window.show();
+struct MainWindow::Impl {
+    QMainWindow window;
+    Ui_MainWindow form;
+    Impl() { form.setupUi(&window); }
+};
+
+MainWindow::MainWindow() : impl_(std::make_unique<Impl>()) {}
+MainWindow::~MainWindow() = default;
+
+rust::String MainWindow::style_template() const {
+    return rust::String(impl_->window.styleSheet().toStdString());
+}
+
+void MainWindow::set_style(rust::Str stylesheet) const { impl_->window.setStyleSheet(text(stylesheet)); }
+
+int MainWindow::run(rust::Str picture) const {
+    impl_->window.show();
     if (picture.size() > 0) {
-        // for the tests and screenshots: draw the window to a file and leave
-        const QString path = QString::fromUtf8(picture.data(), static_cast<int>(picture.size()));
-        return main.window.grab().save(path) ? 0 : 1;
+        return impl_->window.grab().save(text(picture)) ? 0 : 1;
     }
     return QApplication::exec();
+}
+
+std::unique_ptr<MainWindow> kubescope_ui_main_window() {
+    kubescope_ui_application();
+    return std::make_unique<MainWindow>();
+}
+
+bool kubescope_ui_write_icon(rust::Str kind, rust::Str color, rust::Str path) {
+    const QString name = text(kind);
+    const QColor paint(text(color));
+    QSize size(10, 6);
+    if (name == "sort-up" || name == "sort-down") size = QSize(9, 6);
+    if (name == "close") size = QSize(10, 10);
+    if (name == "check") size = QSize(14, 14);
+    if (name == "divider") size = QSize(2, 16);
+    QPixmap pixmap(size);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    if (name == "chevron") {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(paint);
+        painter.drawPolygon(QPolygonF({QPointF(0, 0), QPointF(10, 0), QPointF(5, 6)}));
+    } else if (name == "sort-up" || name == "sort-down") {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(paint);
+        if (name == "sort-up") {
+            painter.drawPolygon(QPolygonF({QPointF(0, 6), QPointF(9, 6), QPointF(4.5, 0)}));
+        } else {
+            painter.drawPolygon(QPolygonF({QPointF(0, 0), QPointF(9, 0), QPointF(4.5, 6)}));
+        }
+    } else if (name == "close") {
+        QPen pen(paint, 1.6);
+        pen.setCapStyle(Qt::RoundCap);
+        painter.setPen(pen);
+        painter.drawLine(QPointF(1.5, 1.5), QPointF(8.5, 8.5));
+        painter.drawLine(QPointF(8.5, 1.5), QPointF(1.5, 8.5));
+    } else if (name == "check") {
+        QPen pen(paint, 2.0);
+        pen.setCapStyle(Qt::RoundCap);
+        pen.setJoinStyle(Qt::RoundJoin);
+        painter.setPen(pen);
+        painter.drawPolyline(QPolygonF({QPointF(2.5, 7.0), QPointF(5.5, 10.0), QPointF(11.5, 3.5)}));
+    } else if (name == "divider") {
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        QColor line = paint;
+        line.setAlpha(110);
+        painter.fillRect(QRectF(1, 0, 1, 16), line);
+    } else {
+        return false;
+    }
+    painter.end();
+    return pixmap.save(text(path), "PNG");
 }

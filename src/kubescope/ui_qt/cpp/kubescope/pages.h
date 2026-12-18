@@ -8,6 +8,30 @@ int kubescope_ui_forms_that_open();
 /// Starts the Qt application the tests and the window share.
 void kubescope_ui_application();
 
-/// Opens the main window and runs the application until it closes; with a file name in
-/// `picture` it draws the window to that file and returns instead.
-int kubescope_ui_run_main_window(rust::Str picture);
+#include <memory>
+
+class QMainWindow;
+
+/// The window of the application: the form of the main window, filled in step by step.
+class MainWindow {
+public:
+    MainWindow();
+    ~MainWindow();
+
+    /// The style sheet the form carries, written with the light colors.
+    rust::String style_template() const;
+    void set_style(rust::Str stylesheet) const;
+    /// Shows the window and runs the application until it closes; with a file name in
+    /// `picture` it draws the window to that file and returns instead.
+    int run(rust::Str picture) const;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+std::unique_ptr<MainWindow> kubescope_ui_main_window();
+
+/// Draws one of the small images style sheets point at (`chevron`, `sort-up`,
+/// `sort-down`, `close`, `check`, `divider`) in a color, to a PNG file.
+bool kubescope_ui_write_icon(rust::Str kind, rust::Str color, rust::Str path);

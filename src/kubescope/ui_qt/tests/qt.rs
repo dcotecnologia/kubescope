@@ -3,7 +3,7 @@
 //! binary has no harness: the tests run one after the other on the main thread.
 
 use kubescope_ui::{
-    FORMS, apply_palette, forms_that_open, palette_color, run_main_window, start_application,
+    FORMS, MainWindow, apply_palette, forms_that_open, palette_color, start_application, write_icon,
 };
 
 fn the_palette_of_a_theme_reaches_the_application() {
@@ -20,8 +20,27 @@ fn the_main_window_draws_itself_to_a_file() {
     let folder = std::env::temp_dir().join(format!("kubescope-ui-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let picture = folder.join("window.png");
-    assert_eq!(run_main_window(picture.to_str().unwrap()), 0);
+    assert_eq!(MainWindow::new().run(picture.to_str().unwrap()), 0);
     assert!(std::fs::metadata(&picture).unwrap().len() > 0);
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+fn the_icons_of_the_style_sheet_are_drawn() {
+    let folder = std::env::temp_dir().join(format!("kubescope-icons-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    for kind in [
+        "chevron",
+        "sort-up",
+        "sort-down",
+        "close",
+        "check",
+        "divider",
+    ] {
+        let path = folder.join(format!("{kind}.png"));
+        assert!(write_icon(kind, "#3220a0", &path), "{kind}");
+        assert!(std::fs::metadata(&path).unwrap().len() > 0);
+    }
+    assert!(!write_icon("unknown", "#000000", &folder.join("x.png")));
     std::fs::remove_dir_all(folder).unwrap();
 }
 
@@ -31,7 +50,7 @@ fn every_form_opens_with_its_promoted_widgets() {
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 3] = [
+    let tests: [(&str, fn()); 4] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -39,6 +58,10 @@ fn main() {
         (
             "the_main_window_draws_itself_to_a_file",
             the_main_window_draws_itself_to_a_file,
+        ),
+        (
+            "the_icons_of_the_style_sheet_are_drawn",
+            the_icons_of_the_style_sheet_are_drawn,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

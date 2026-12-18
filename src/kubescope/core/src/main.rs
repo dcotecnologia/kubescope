@@ -11,6 +11,7 @@ use kubescope_core::crashreport;
 use kubescope_core::settings::Settings;
 use kubescope_core::theme::Themes;
 use kubescope_core::updates::Github;
+use kubescope_core::window_style;
 
 struct Stdin;
 
@@ -51,8 +52,21 @@ fn open_window(io: &mut Io) -> ExitCode {
     themes.set_theme(&settings.theme());
     let (roles, disabled) = themes.palette();
     kubescope_ui::apply_palette(&roles, &disabled);
+    let window = kubescope_ui::MainWindow::new();
+    let theme = themes.active_theme().to_string();
+    let icons = |kind: &str, color: &str, name: &str| {
+        let path = std::env::temp_dir().join(format!("{}-{theme}-{name}.png", app::COMMAND));
+        kubescope_ui::write_icon(kind, color, &path);
+        path.to_string_lossy().replace('\\', "/")
+    };
+    window.set_style(&window_style::stylesheet(
+        &themes,
+        &window.style_template(),
+        settings.text_size(),
+        &icons,
+    ));
     let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
-    match kubescope_ui::run_main_window(&picture) {
+    match window.run(&picture) {
         0 => ExitCode::SUCCESS,
         _ => ExitCode::FAILURE,
     }
