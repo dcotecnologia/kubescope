@@ -20,6 +20,7 @@ pub mod i18n;
 pub mod ini;
 pub mod integrations;
 pub mod kubeconfig;
+pub mod list_page;
 pub mod loader;
 pub mod login;
 pub mod logs;

@@ -454,6 +454,25 @@ void MainWindow::set_shimmer(rust::Str accent, rust::Str bars, rust::Str words, 
     impl_->shimmer_animated = animated;
 }
 
+bool MainWindow::set_headers(rust::Str name, const rust::Vec<rust::String> &labels) const {
+    auto *table = find_in<QTableWidget>(impl_->window, text(name));
+    if (table == nullptr) {
+        return false;
+    }
+    QStringList heads;
+    for (const auto &label : labels) {
+        heads << text(rust::Str(label));
+    }
+    table->setColumnCount(heads.size());
+    table->setHorizontalHeaderLabels(heads);
+    table->horizontalHeader()->setStretchLastSection(false);
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    if (heads.size() > 0) {
+        table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    }
+    return true;
+}
+
 bool MainWindow::set_table(rust::Str name, const rust::Vec<rust::String> &cells, int columns, int check_column,
                            int read_only) const {
     auto *table = find_in<QTableWidget>(impl_->window, text(name));

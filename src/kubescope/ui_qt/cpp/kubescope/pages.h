@@ -61,6 +61,8 @@ public:
     /// the columns whose bit is set in `read_only` cannot be edited.
     bool set_table(rust::Str name, const rust::Vec<rust::String> &cells, int columns, int check_column,
                    int read_only) const;
+    /// Sets the columns of a table and what their headers say.
+    bool set_headers(rust::Str name, const rust::Vec<rust::String> &labels) const;
     rust::String table_cell(rust::Str name, int row, int column) const;
     int table_rows(rust::Str name) const;
     bool set_list(rust::Str name, const rust::Vec<rust::String> &items) const;

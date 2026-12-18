@@ -35,6 +35,14 @@ const LISTS: [(&str, &str); 27] = [
     ("navNodeGroups", "Node Groups"),
 ];
 
+/// The name the title gives the list a menu button opens.
+pub fn list_name(button: &str) -> Option<&'static str> {
+    LISTS
+        .iter()
+        .find(|(name, _)| *name == button)
+        .map(|(_, title)| *title)
+}
+
 /// The title and the subtitle of the page the stack shows. `button` is the menu button that
 /// opened it, `monitoring` the name of the Monitoring section and `workloads` the name of
 /// the Workloads entry, as the menu spells them.

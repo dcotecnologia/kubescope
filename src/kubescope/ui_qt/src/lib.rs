@@ -53,6 +53,7 @@ mod ffi {
             check_column: i32,
             read_only: i32,
         ) -> bool;
+        fn set_headers(self: &MainWindow, name: &str, labels: &Vec<String>) -> bool;
         fn table_cell(self: &MainWindow, name: &str, row: i32, column: i32) -> String;
         fn table_rows(self: &MainWindow, name: &str) -> i32;
         fn set_list(self: &MainWindow, name: &str, items: &Vec<String>) -> bool;
@@ -236,6 +237,11 @@ impl MainWindow {
     ) -> bool {
         self.0
             .set_table(name, &cells.to_vec(), columns, check_column, read_only)
+    }
+
+    /// Sets the columns of a table and what their headers say.
+    pub fn set_headers(&self, name: &str, labels: &[String]) -> bool {
+        self.0.set_headers(name, &labels.to_vec())
     }
 
     /// The text of a cell ("1"/"0" for a box).

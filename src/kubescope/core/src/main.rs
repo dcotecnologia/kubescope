@@ -15,6 +15,7 @@ use kubescope_core::client::Clusters;
 use kubescope_core::crashreport;
 use kubescope_core::i18n::{Languages, builtin_english_name};
 use kubescope_core::list_contexts;
+use kubescope_core::list_page;
 use kubescope_core::overview_page;
 use kubescope_core::page_titles;
 use kubescope_core::settings::Settings;
@@ -150,9 +151,11 @@ fn connect_overview(
 ) {
     kubescope_ui::inbox::install(window);
     let clusters = Arc::new(Clusters::new());
+    let list_clusters = Arc::clone(&clusters);
     let selected = overview_page::show_contexts(window.as_ref(), &contexts, current.as_deref());
     let selected = Rc::new(RefCell::new(selected));
     let contexts = contexts.clone();
+    let list_runtime = runtime.clone();
     let runtime = runtime.clone();
     overview_page::reset(window.as_ref());
     let load = {
@@ -180,6 +183,37 @@ fn connect_overview(
         }
     };
     load(window.as_ref());
+    // the list the page shows, when a list is what it shows
+    let open_list: Rc<RefCell<Option<(&'static str, &'static str)>>> = Rc::new(RefCell::new(None));
+    let load_list = {
+        let selected = Rc::clone(&selected);
+        let open_list = Rc::clone(&open_list);
+        let runtime = list_runtime;
+        move |window: &kubescope_ui::MainWindow| {
+            let (Some(context), Some((kind, name))) =
+                (selected.borrow().clone(), *open_list.borrow())
+            else {
+                return;
+            };
+            list_page::show_loading(window, kind, &|text| text.into());
+            let clusters = Arc::clone(&list_clusters);
+            runtime.spawn(async move {
+                let result = clusters.cluster_resources(&context, None, kind).await;
+                kubescope_ui::inbox::post(move |window| match result {
+                    Ok((_, rows)) => {
+                        list_page::show_rows(window, kind, name, &rows, &|text| text.into())
+                    }
+                    Err(error) => {
+                        let banner =
+                            kubescope_core::banner::banner_text(&error.to_string(), &|text| {
+                                text.into()
+                            });
+                        list_page::show_error(window, &banner);
+                    }
+                });
+            });
+        }
+    };
     set_titles(window.as_ref(), 0, "navOverview");
     let settings = Rc::clone(settings);
     let themes = Rc::clone(themes);
@@ -201,13 +235,21 @@ fn connect_overview(
         "context" => {
             *selected.borrow_mut() = Some(argument.to_string());
             load(window);
+            load_list(window);
         }
         "refresh" | "retry" if kind == "retry" || argument == "overviewRefreshButton" => {
             load(window);
         }
+        "refresh" => load_list(window),
         "page" => {
             let (page, button) = argument.split_once(':').unwrap_or((argument, ""));
             set_titles(window, page.parse().unwrap_or(0), button);
+            *open_list.borrow_mut() = if page == "1" {
+                list_page::kind_of(button).zip(page_titles::list_name(button))
+            } else {
+                None
+            };
+            load_list(window);
         }
         _ => {}
     });
