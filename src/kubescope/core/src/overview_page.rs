@@ -2,6 +2,8 @@
 //!
 //! The page talks to the window through `View`, so what it does can be tested without Qt.
 
+use crate::banner::banner_text;
+use crate::errors::is_auth_error;
 use crate::overview::ClusterOverview;
 use crate::overview_view::{Translate, render};
 
@@ -14,6 +16,8 @@ pub trait View {
     fn set_text(&self, name: &str, text: &str) -> bool;
     fn set_bar(&self, name: &str, percent: i32, level: &str) -> bool;
     fn set_choices(&self, name: &str, choices: &[String], selected: &str) -> bool;
+    fn set_visible(&self, name: &str, visible: bool) -> bool;
+    fn set_health(&self, state: &str, tooltip: &str);
 }
 
 impl View for kubescope_ui::MainWindow {
@@ -27,6 +31,14 @@ impl View for kubescope_ui::MainWindow {
 
     fn set_choices(&self, name: &str, choices: &[String], selected: &str) -> bool {
         kubescope_ui::MainWindow::set_choices(self, name, choices, selected)
+    }
+
+    fn set_visible(&self, name: &str, visible: bool) -> bool {
+        kubescope_ui::MainWindow::set_visible(self, name, visible)
+    }
+
+    fn set_health(&self, state: &str, tooltip: &str) {
+        kubescope_ui::MainWindow::set_health(self, state, tooltip);
     }
 }
 
@@ -49,7 +61,31 @@ pub fn show_contexts(
     selected
 }
 
-/// Shows the totals of a cluster in the cards.
+/// The cards as they are before a cluster answers: a dash, no caption, empty bars.
+pub fn reset(view: &dyn View) {
+    for card in ["nodes", "pods", "cpu", "mem"] {
+        view.set_text(&format!("{HOST}/{card}Value"), "—");
+        view.set_text(&format!("{HOST}/{card}Caption"), "");
+    }
+    for card in ["namespaces", "deployments", "statefulsets", "daemonsets"] {
+        view.set_text(&format!("{HOST}/{card}Value"), "—");
+        view.set_text(&format!("{HOST}/{card}Caption"), "");
+    }
+    for bar in ["podsBar", "cpuBar", "memBar"] {
+        view.set_bar(&format!("{HOST}/{bar}"), 0, "");
+    }
+    view.set_text(&format!("{HOST}/noticeLabel"), "");
+}
+
+/// Says that the cluster is being asked.
+pub fn show_loading(view: &dyn View, translate: Translate) {
+    view.set_text(
+        &format!("{HOST}/noticeLabel"),
+        &translate("WorkloadWindow", "Loading cluster data..."),
+    );
+}
+
+/// Shows the totals of a cluster in the cards; the cluster answered, so the dot is green.
 pub fn show_overview(view: &dyn View, overview: &ClusterOverview, translate: Translate) {
     let shown = render(overview, translate);
     for (name, text) in &shown.texts {
@@ -59,12 +95,32 @@ pub fn show_overview(view: &dyn View, overview: &ClusterOverview, translate: Tra
         let percent = i32::try_from(fill.percent).unwrap_or(100);
         view.set_bar(&format!("{HOST}/{name}"), percent, fill.level);
     }
+    view.set_visible("permissionBanner", false);
+    view.set_health("ok", &translate("WorkloadWindow", "The cluster answers"));
 }
 
-/// Tells that the overview could not be read: the notice under the cards says why.
-pub fn show_overview_error(view: &dyn View, reason: &str) {
+/// Shows the red banner with a line and, one click away, the original text of the error.
+pub fn show_banner(view: &dyn View, text: &str, details: &str, retry: bool) {
+    view.set_text("permissionLabel", text);
+    view.set_text("permissionDetailsText", details);
+    view.set_visible("permissionDetailsText", false);
+    view.set_text("permissionDetails", "Details");
+    view.set_visible("permissionDetails", !details.is_empty() && details != text);
+    view.set_visible("permissionRetry", retry);
+    view.set_visible("permissionBanner", true);
+}
+
+/// Tells that the overview could not be read: the dot, and the banner that says why.
+pub fn show_overview_error(view: &dyn View, reason: &str, tr: &dyn Fn(&str) -> String) {
+    view.set_text(&format!("{HOST}/noticeLabel"), "");
     let first_line = reason.lines().next().unwrap_or(reason);
-    view.set_text(&format!("{HOST}/noticeLabel"), first_line);
+    let state = if is_auth_error(reason) {
+        "auth"
+    } else {
+        "error"
+    };
+    view.set_health(state, first_line);
+    show_banner(view, &banner_text(reason, tr), reason.trim(), false);
 }
 
 #[cfg(test)]
@@ -78,6 +134,8 @@ mod tests {
         texts: RefCell<Vec<(String, String)>>,
         bars: RefCell<Vec<(String, i32, String)>>,
         choices: RefCell<Vec<(String, Vec<String>, String)>>,
+        visible: RefCell<Vec<(String, bool)>>,
+        health: RefCell<Vec<(String, String)>>,
     }
 
     impl View for Fake {
@@ -98,6 +156,28 @@ mod tests {
                 .borrow_mut()
                 .push((name.into(), choices.to_vec(), selected.into()));
             true
+        }
+
+        fn set_visible(&self, name: &str, visible: bool) -> bool {
+            self.visible.borrow_mut().push((name.into(), visible));
+            true
+        }
+
+        fn set_health(&self, state: &str, tooltip: &str) {
+            self.health
+                .borrow_mut()
+                .push((state.into(), tooltip.into()));
+        }
+    }
+
+    impl Fake {
+        fn text_of(&self, name: &str) -> Option<String> {
+            self.texts
+                .borrow()
+                .iter()
+                .rev()
+                .find(|(shown, _)| shown == name)
+                .map(|(_, text)| text.clone())
         }
     }
 
@@ -143,12 +223,57 @@ mod tests {
     }
 
     #[test]
-    fn an_error_shows_its_first_line_under_the_cards() {
+    fn before_an_answer_the_cards_show_dashes_and_empty_bars() {
         let view = Fake::default();
-        show_overview_error(&view, "forbidden\nmore details");
+        reset(&view);
         assert_eq!(
-            view.texts.borrow()[0],
-            ("overviewHost/noticeLabel".into(), "forbidden".into())
+            view.text_of("overviewHost/nodesValue").as_deref(),
+            Some("—")
         );
+        assert_eq!(
+            view.text_of("overviewHost/podsCaption").as_deref(),
+            Some("")
+        );
+        assert!(
+            view.bars
+                .borrow()
+                .iter()
+                .all(|(_, percent, _)| *percent == 0)
+        );
+    }
+
+    #[test]
+    fn an_answer_turns_the_dot_green_and_closes_the_banner() {
+        let view = Fake::default();
+        show_overview(&view, &ClusterOverview::default(), &|_, text| text.into());
+        assert_eq!(view.health.borrow()[0].0, "ok");
+        assert!(
+            view.visible
+                .borrow()
+                .contains(&("permissionBanner".into(), false))
+        );
+    }
+
+    #[test]
+    fn a_failure_opens_the_banner_and_turns_the_dot_red() {
+        let view = Fake::default();
+        show_overview_error(&view, "ServiceError: client error (Connect)", &|t| t.into());
+        assert_eq!(view.health.borrow()[0].0, "error");
+        assert_eq!(
+            view.text_of("permissionLabel").as_deref(),
+            Some("Cluster unreachable. Check your network or VPN and that the cluster is running.")
+        );
+        assert!(
+            view.visible
+                .borrow()
+                .contains(&("permissionBanner".into(), true))
+        );
+    }
+
+    #[test]
+    fn a_sign_in_failure_turns_the_dot_amber() {
+        let view = Fake::default();
+        show_overview_error(&view, "Unauthorized", &|t| t.into());
+        assert_eq!(view.health.borrow()[0].0, "auth");
     }
 }

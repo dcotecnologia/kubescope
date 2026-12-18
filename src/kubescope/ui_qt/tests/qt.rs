@@ -137,13 +137,33 @@ fn work_posted_from_another_thread_runs_on_this_one() {
     assert_eq!(*seen.lock().unwrap(), vec![true]);
 }
 
+fn the_top_bar_and_the_menu_have_their_pieces() {
+    let window = MainWindow::new();
+    assert!(window.set_icon("settingsButton", "gear", "#ffffff", "#ffffff"));
+    assert!(window.set_icon("minimizeButton", "minimize", "#ffffff", "#ffffff"));
+    assert!(window.set_icon("sidebarToggleButton", "sidebar-shown", "#4f5966", "#4f5966"));
+    window.set_health("ok", "The cluster answers");
+    window.set_chevron_color("#6b7380");
+    assert!(window.set_visible("noContextsBanner", false));
+    assert!(!window.set_picture("topLogo", "/nonexistent.png", 0));
+    window.wire_navigation();
+    // the menu starts open: the entries under Workloads show until the person folds them
+    assert_eq!(window.section_open("workloadsSubmenu"), Some(true));
+    assert!(window.click("navWorkloads"));
+    assert_eq!(window.section_open("workloadsSubmenu"), Some(false));
+    assert!(window.click("navWorkloads"));
+    assert_eq!(window.section_open("workloadsSubmenu"), Some(true));
+    // the arrow of a section that folds is part of its button
+    assert!(window.geometry("chevron_navWorkloads").is_some());
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 11] = [
+    let tests: [(&str, fn()); 12] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -183,6 +203,10 @@ fn main() {
         (
             "work_posted_from_another_thread_runs_on_this_one",
             work_posted_from_another_thread_runs_on_this_one,
+        ),
+        (
+            "the_top_bar_and_the_menu_have_their_pieces",
+            the_top_bar_and_the_menu_have_their_pieces,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

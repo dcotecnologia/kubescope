@@ -25,6 +25,7 @@ mod ffi {
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
         fn current_page(self: &MainWindow) -> i32;
+        fn section_open(self: &MainWindow, frame: &str) -> i32;
         fn visible(self: &MainWindow, name: &str) -> i32;
         fn geometry(self: &MainWindow, name: &str) -> String;
         fn click(self: &MainWindow, button: &str) -> bool;
@@ -38,6 +39,10 @@ mod ffi {
             selected: &str,
         ) -> bool;
         fn watch_events(self: &MainWindow);
+        fn set_picture(self: &MainWindow, name: &str, path: &str, width: i32) -> bool;
+        fn set_visible(self: &MainWindow, name: &str, visible: bool) -> bool;
+        fn set_health(self: &MainWindow, state: &str, tooltip: &str);
+        fn set_chevron_color(self: &MainWindow, color: &str);
         fn kubescope_ui_wake();
         fn kubescope_ui_process_events();
         fn kubescope_ui_write_icon(kind: &str, color: &str, path: &str) -> bool;
@@ -168,6 +173,26 @@ impl MainWindow {
         self.0.set_choices(name, &choices.to_vec(), selected)
     }
 
+    /// Shows a picture file in a label (scaled to `width` when it is above zero).
+    pub fn set_picture(&self, name: &str, path: &str, width: i32) -> bool {
+        self.0.set_picture(name, path, width)
+    }
+
+    /// Shows or hides a widget (by object name).
+    pub fn set_visible(&self, name: &str, visible: bool) -> bool {
+        self.0.set_visible(name, visible)
+    }
+
+    /// Sets the dot beside the context box: `unknown`, `ok`, `error` or `auth`.
+    pub fn set_health(&self, state: &str, tooltip: &str) {
+        self.0.set_health(state, tooltip);
+    }
+
+    /// The color of the arrows of the entries that fold a section.
+    pub fn set_chevron_color(&self, color: &str) {
+        self.0.set_chevron_color(color);
+    }
+
     /// Starts reporting what the person does to the handler (see `inbox::on_event`).
     pub fn watch_events(&self) {
         self.0.watch_events();
@@ -178,6 +203,14 @@ impl MainWindow {
         match self.0.visible(name) {
             -1 => None,
             shown => Some(shown == 1),
+        }
+    }
+
+    /// Whether a section of the menu is open (or opening); None when there is no such frame.
+    pub fn section_open(&self, frame: &str) -> Option<bool> {
+        match self.0.section_open(frame) {
+            -1 => None,
+            open => Some(open == 1),
         }
     }
 

@@ -14,6 +14,7 @@ use kubescope_core::client::Clusters;
 use kubescope_core::crashreport;
 use kubescope_core::list_contexts;
 use kubescope_core::overview_page;
+use kubescope_core::page_titles;
 use kubescope_core::settings::Settings;
 use kubescope_core::theme::Themes;
 use kubescope_core::updates::Github;
@@ -76,7 +77,12 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
     });
     window.wire_navigation();
     let window = Rc::new(window);
-    connect_overview(&window, runtime);
+    window.set_picture(
+        "topLogo",
+        &resources().join("assets/icon.png").to_string_lossy(),
+        0,
+    );
+    connect_overview(&window, runtime, &themes);
     let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
     match window.run(&picture) {
         0 => ExitCode::SUCCESS,
@@ -85,20 +91,29 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
 }
 
 /// Shows the contexts of the kubeconfig and the overview of the one selected; the overview
-/// is asked again when the person picks another context or presses refresh.
-fn connect_overview(window: &Rc<kubescope_ui::MainWindow>, runtime: &tokio::runtime::Handle) {
+/// is asked again when the person picks another context or presses refresh, and the titles
+/// follow the page the menu opens.
+fn connect_overview(
+    window: &Rc<kubescope_ui::MainWindow>,
+    runtime: &tokio::runtime::Handle,
+    themes: &Themes,
+) {
     kubescope_ui::inbox::install(window);
+    window.set_chevron_color(&themes.themed("#6b7380", false));
     let clusters = Arc::new(Clusters::new());
     let (contexts, current) = list_contexts().unwrap_or_default();
     let selected = overview_page::show_contexts(window.as_ref(), &contexts, current.as_deref());
     let selected = Rc::new(RefCell::new(selected));
     let runtime = runtime.clone();
+    overview_page::reset(window.as_ref());
     let load = {
         let selected = Rc::clone(&selected);
-        move || {
+        move |window: &kubescope_ui::MainWindow| {
             let Some(context) = selected.borrow().clone() else {
                 return;
             };
+            overview_page::reset(window);
+            overview_page::show_loading(window, &|_, text| text.into());
             let clusters = Arc::clone(&clusters);
             runtime.spawn(async move {
                 let result = clusters.cluster_overview(&context).await;
@@ -106,21 +121,41 @@ fn connect_overview(window: &Rc<kubescope_ui::MainWindow>, runtime: &tokio::runt
                     Ok(overview) => {
                         overview_page::show_overview(window, &overview, &|_, text| text.into());
                     }
-                    Err(error) => overview_page::show_overview_error(window, &error.to_string()),
+                    Err(error) => {
+                        overview_page::show_overview_error(window, &error.to_string(), &|text| {
+                            text.into()
+                        });
+                    }
                 });
             });
         }
     };
-    load();
-    kubescope_ui::inbox::on_event(move |_, kind, argument| {
-        match kind {
-            "context" => *selected.borrow_mut() = Some(argument.to_string()),
-            "refresh" if argument == "overviewRefreshButton" => {}
-            _ => return,
+    load(window.as_ref());
+    set_titles(window.as_ref(), 0, "navOverview");
+    kubescope_ui::inbox::on_event(move |window, kind, argument| match kind {
+        "context" => {
+            *selected.borrow_mut() = Some(argument.to_string());
+            load(window);
         }
-        load();
+        "refresh" | "retry" if kind == "retry" || argument == "overviewRefreshButton" => {
+            load(window);
+        }
+        "page" => {
+            let (page, button) = argument.split_once(':').unwrap_or((argument, ""));
+            set_titles(window, page.parse().unwrap_or(0), button);
+        }
+        _ => {}
     });
     window.watch_events();
+}
+
+/// Puts the title and the subtitle of a page at the top of the window.
+fn set_titles(window: &kubescope_ui::MainWindow, page: i32, button: &str) {
+    let (title, subtitle) = page_titles::titles(page, button, "Monitoring", "Workloads", &|text| {
+        text.to_string()
+    });
+    window.set_text("pageTitle", &title);
+    window.set_text("pageSubtitle", &subtitle);
 }
 
 fn main() -> ExitCode {

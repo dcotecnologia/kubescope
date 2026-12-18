@@ -45,6 +45,16 @@ public:
     /// Reports to Rust what the person does: a click on a refresh button (`refresh`, the
     /// button) and a choice in the context box (`context`, the name).
     void watch_events() const;
+    /// Shows a picture (a file) in a label, as the logo of the top bar.
+    bool set_picture(rust::Str name, rust::Str path, int width) const;
+    /// Shows or hides a widget (by object name).
+    bool set_visible(rust::Str name, bool visible) const;
+    /// Sets the state of the dot beside the context box (`unknown`, `ok`, `error`, `auth`).
+    void set_health(rust::Str state, rust::Str tooltip) const;
+    /// The arrows of the entries that fold a section, in a color.
+    void set_chevron_color(rust::Str color) const;
+    /// Whether a section of the menu is open or opening: -1 when there is no such frame.
+    int section_open(rust::Str frame) const;
     /// The page the stack shows.
     int current_page() const;
     /// Shows the window and runs the application until it closes; with a file name in

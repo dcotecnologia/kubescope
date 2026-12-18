@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QColor>
+#include <QString>
 #include <QWidget>
 
 /// A thin bar split into healthy, warning and failing parts of a total; what is left over
@@ -26,4 +27,38 @@ private:
     int total_ = 0;
     QColor track_{0xe8, 0xea, 0xee};
     QColor colors_[3] = {QColor(0x3d, 0x9a, 0x6d), QColor(0xe0, 0xa0, 0x30), QColor(0xd0, 0x55, 0x60)};
+};
+
+/// The dot beside the cluster selector that says whether the cluster answers.
+class HealthDot : public QWidget {
+public:
+    explicit HealthDot(QWidget *parent = nullptr);
+    /// `state` is unknown, ok, error or auth.
+    void set_state(const QString &state, const QString &tooltip);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    QString state_ = "unknown";
+};
+
+/// The arrow at the right of a side menu entry that has entries under it: pointing down
+/// while they show, to the right while they are folded.
+class NavChevron : public QWidget {
+public:
+    explicit NavChevron(QWidget *button);
+    void set_open(bool opened);
+    void set_color(const QColor &color);
+    bool is_open() const { return open_; }
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    void place();
+    QWidget *button_;
+    bool open_ = true;
+    QColor color_{0x6b, 0x73, 0x80};
 };

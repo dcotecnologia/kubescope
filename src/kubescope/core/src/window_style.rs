@@ -66,6 +66,18 @@ pub fn set_icons(themes: &Themes, set: SetIcon) {
     ] {
         set(button, shape, &muted, &accent);
     }
+    // the top bar is dark in every theme, so its icons are white
+    let white = themes.themed("#ffffff", true);
+    set("settingsButton", "gear", &white, &white);
+    for (button, shape) in [
+        ("minimizeButton", "minimize"),
+        ("maximizeButton", "maximize"),
+        ("windowCloseButton", "close"),
+    ] {
+        set(button, shape, "#ffffff", "#ffffff");
+    }
+    let sidebar = themes.themed("#4f5966", true);
+    set("sidebarToggleButton", "sidebar-shown", &sidebar, &sidebar);
     let on_accent = themes.themed("#ffffff", true);
     for button in [
         "workloadsRefreshButton",
@@ -132,7 +144,7 @@ mod tests {
         assert!(given.contains(&("navEvents".to_string(), "events".to_string())));
         assert!(given.contains(&("refreshButton".to_string(), "reload".to_string())));
         assert!(given.contains(&("podsButton".to_string(), "pods".to_string())));
-        assert_eq!(given.len(), 13);
+        assert_eq!(given.len(), 18);
     }
 
     #[test]

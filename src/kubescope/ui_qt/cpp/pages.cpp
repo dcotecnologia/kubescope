@@ -30,6 +30,11 @@ void report(const std::string &kind, const std::string &argument) {
 #include <QProgressBar>
 #include <QStyle>
 #include "kubescope/icons.h"
+#include "kubescope/views/widgets.h"
+#include <QEasingCurve>
+#include <QMap>
+#include <QPropertyAnimation>
+#include <QPixmap>
 #include <QAbstractButton>
 #include <QFrame>
 #include <QScrollArea>
@@ -92,14 +97,49 @@ struct MainWindow::Impl {
     Ui_ForwardsPage forwards;
     Ui_ViewerPage viewer;
     Ui_SettingsPage settings;
+    HealthDot *health = nullptr;
+    QMap<QString, NavChevron *> chevrons;  // the arrow of each button that folds a section
     Impl() {
         form.setupUi(&window);
         // what is left of the side menu goes below the entries, not between them
         form.sidebarNavLayout->addStretch(1);
         fill_pages();
+        wire_banner();
+        // the entries take the width of the menu, and a long name is cut, as in the old window
+        for (auto *entry : form.sidebarNav->findChildren<QAbstractButton *>()) {
+            QSizePolicy policy = entry->sizePolicy();
+            policy.setHorizontalPolicy(QSizePolicy::Ignored);
+            entry->setSizePolicy(policy);
+        }
+        health = new HealthDot(form.topBar);
+        form.topLayout->insertWidget(form.topLayout->indexOf(form.contextCombo), health);
+        health->setVisible(true);
+        for (const char *name : {"navWorkloads", "navNetwork", "navConfig", "navSection"}) {
+            if (auto *button = window.findChild<QWidget *>(name)) {
+                auto *chevron = new NavChevron(button);
+                chevron->setObjectName(QString("chevron_") + name);
+                chevrons.insert(name, chevron);
+            }
+        }
         // the first screen is the overview, which has its own refresh button
         form.navNodeGroups->setVisible(false);  // only EKS contexts have Node Groups
         show_refresh_button(0);
+    }
+
+    /// The red banner: Details opens the original text, Dismiss closes it, Retry asks Rust.
+    void wire_banner() {
+        QObject::connect(form.permissionDetails, &QPushButton::clicked, &window, [this]() {
+            const bool open = form.permissionDetailsText->isHidden();
+            form.permissionDetailsText->setVisible(open);
+            form.permissionDetails->setText(open ? "Hide" : "Details");
+        });
+        QObject::connect(form.permissionDismiss, &QPushButton::clicked, &window, [this]() {
+            form.permissionBanner->hide();
+        });
+        QObject::connect(form.permissionRetry, &QPushButton::clicked, &window, [this]() {
+            form.permissionBanner->hide();
+            report("retry", "");
+        });
     }
 
     /// Puts each form in the page of the stack that holds it.
@@ -173,7 +213,11 @@ bool MainWindow::set_icon(rust::Str button, rust::Str shape, rust::Str off, rust
     if (target == nullptr) {
         return false;
     }
-    target->setIcon(nav_icon(text(shape), QColor(text(off)), QColor(text(on))));
+    QIcon chrome = chrome_icon(text(shape), QColor(text(off)));
+    target->setIcon(chrome.isNull() ? nav_icon(text(shape), QColor(text(off)), QColor(text(on))) : chrome);
+    if (text(shape) == "minimize" || text(shape) == "maximize" || text(shape) == "close" || text(shape) == "restore") {
+        target->setIconSize(QSize(14, 14));
+    }
     return true;
 }
 
@@ -197,6 +241,7 @@ int MainWindow::set_navigation(const rust::Vec<rust::String> &buttons, const rus
         QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [this, all, button, page]() {
             impl_->form.pages->setCurrentIndex(page);
             impl_->show_refresh_button(page);
+            report("page", std::to_string(page) + ":" + button->objectName().toStdString());
             for (auto *other : all) {
                 other->setChecked(other == button);
             }
@@ -206,6 +251,7 @@ int MainWindow::set_navigation(const rust::Vec<rust::String> &buttons, const rus
 }
 
 int MainWindow::set_sections(const rust::Vec<rust::String> &buttons, const rust::Vec<rust::String> &frames) const {
+    constexpr int open_height = QWIDGETSIZE_MAX;  // no limit: a section that shows all its entries
     int found = 0;
     for (std::size_t index = 0; index < buttons.size() && index < frames.size(); ++index) {
         auto *button = impl_->window.findChild<QAbstractButton *>(text(rust::Str(buttons[index])));
@@ -215,8 +261,29 @@ int MainWindow::set_sections(const rust::Vec<rust::String> &buttons, const rust:
         }
         ++found;
         button->setCheckable(false);
-        frame->setVisible(false);
-        QObject::connect(button, &QAbstractButton::clicked, frame, [frame]() { frame->setVisible(!frame->isVisible()); });
+        frame->setMaximumHeight(open_height);  // the form folds it; the menu starts open
+        frame->setProperty("open", true);
+        auto *animation = new QPropertyAnimation(frame, "maximumHeight", frame);
+        animation->setDuration(180);
+        animation->setEasingCurve(QEasingCurve::InOutCubic);
+        NavChevron *chevron = impl_->chevrons.value(text(buttons[index]), nullptr);
+        QObject::connect(button, &QAbstractButton::clicked, frame, [frame, chevron, animation]() {
+            const bool opening = !frame->property("open").toBool();
+            frame->setProperty("open", opening);
+            animation->stop();
+            animation->setStartValue(qMin(frame->maximumHeight(), frame->sizeHint().height()));
+            animation->setEndValue(opening ? frame->sizeHint().height() : 0);
+            animation->start();
+            if (chevron != nullptr) {
+                chevron->set_open(opening);
+            }
+        });
+        // once open it has no height of its own again, so it follows its entries
+        QObject::connect(animation, &QPropertyAnimation::finished, frame, [frame, open_height]() {
+            if (frame->property("open").toBool()) {
+                frame->setMaximumHeight(open_height);
+            }
+        });
     }
     return found;
 }
@@ -293,6 +360,43 @@ void MainWindow::watch_events() const {
             report("context", choice.toStdString());
         });
     }
+}
+
+bool MainWindow::set_picture(rust::Str name, rust::Str path, int width) const {
+    auto *label = find_in<QLabel>(impl_->window, text(name));
+    if (label == nullptr) {
+        return false;
+    }
+    QPixmap pixmap(text(path));
+    if (pixmap.isNull()) {
+        return false;
+    }
+    label->setPixmap(width > 0 ? pixmap.scaledToWidth(width, Qt::SmoothTransformation) : pixmap);
+    return true;
+}
+
+bool MainWindow::set_visible(rust::Str name, bool visible) const {
+    auto *target = find_in(impl_->window, text(name));
+    if (target == nullptr) {
+        return false;
+    }
+    target->setVisible(visible);
+    return true;
+}
+
+void MainWindow::set_health(rust::Str state, rust::Str tooltip) const {
+    impl_->health->set_state(text(state), text(tooltip));
+}
+
+void MainWindow::set_chevron_color(rust::Str color) const {
+    for (auto *chevron : impl_->chevrons) {
+        chevron->set_color(QColor(text(color)));
+    }
+}
+
+int MainWindow::section_open(rust::Str frame) const {
+    auto *target = find_in(impl_->window, text(frame));
+    return target == nullptr ? -1 : static_cast<int>(target->property("open").toBool());
 }
 
 int MainWindow::current_page() const { return impl_->form.pages->currentIndex(); }

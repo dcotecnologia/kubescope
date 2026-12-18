@@ -147,6 +147,9 @@ pub fn describe_error(message: &str, tr: &dyn Fn(&str) -> String) -> ErrorInfo {
         "name or service not known",
         "temporary failure in name resolution",
         "getaddrinfo failed",
+        // what the Rust client says when it cannot reach the server
+        "client error (connect)",
+        "error trying to connect",
     ]) {
         return info(
             "Cluster unreachable",
@@ -190,6 +193,10 @@ mod tests {
         assert_eq!(title("pods is forbidden"), "Access denied");
         assert_eq!(title("Could not resolve host: x"), "No network connection");
         assert_eq!(title("dial tcp: i/o timeout"), "Cluster unreachable");
+        assert_eq!(
+            title("ServiceError: client error (Connect)"),
+            "Cluster unreachable"
+        );
         assert_eq!(title("boom"), "Something went wrong");
     }
 

@@ -4,6 +4,7 @@ pub mod about;
 
 pub mod app;
 pub mod archive;
+pub mod banner;
 pub mod changelog;
 pub mod cli;
 pub mod cli_cluster;
@@ -27,6 +28,7 @@ pub mod notices;
 pub mod overview;
 pub mod overview_page;
 pub mod overview_view;
+pub mod page_titles;
 pub mod paths;
 pub mod pods;
 pub(crate) mod pyish;

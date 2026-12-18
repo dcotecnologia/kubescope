@@ -1,6 +1,7 @@
 #include "kubescope/icons.h"
 
 #include <QPainter>
+#include <cmath>
 #include <QPen>
 #include <QPixmap>
 #include <QPolygonF>
@@ -115,5 +116,73 @@ QIcon nav_icon(const QString &shape, const QColor &off, const QColor &on) {
         icon.addPixmap(pixmap, QIcon::Normal, state);
         icon.addPixmap(pixmap, QIcon::Active, state);
     }
+    return icon;
+}
+
+QIcon chrome_icon(const QString &shape, const QColor &color) {
+    constexpr int scale = 3;
+    const bool control = shape == "minimize" || shape == "maximize" || shape == "restore" || shape == "close";
+    const bool sidebar = shape.startsWith("sidebar-");
+    if (shape != "gear" && !control && !sidebar) {
+        return QIcon();
+    }
+    const int side = control ? 14 : 18;
+    QPixmap pixmap(side * scale, side * scale);
+    pixmap.fill(Qt::transparent);
+    QPainter p(&pixmap);
+    p.setRenderHint(QPainter::Antialiasing);
+    if (shape == "gear") {  // a gear: a tooth is wide at its root and narrower at its tip
+        p.translate(9 * scale, 9 * scale);
+        p.scale(scale, scale);
+        QPolygonF outline;
+        const int teeth = 8;
+        const double step = 360.0 / teeth;
+        for (int tooth = 0; tooth < teeth; ++tooth) {
+            for (auto [offset, radius] : {std::pair{-0.30, 6.6}, {-0.17, 8.6}, {0.17, 8.6}, {0.30, 6.6}, {0.5, 6.6}}) {
+                const double angle = (((tooth + offset) * step) - 90) * M_PI / 180.0;
+                outline.append(QPointF(radius * std::cos(angle), radius * std::sin(angle)));
+            }
+        }
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawPolygon(outline);
+        p.setCompositionMode(QPainter::CompositionMode_Clear);
+        p.drawEllipse(QPointF(0, 0), 2.7, 2.7);
+    } else if (sidebar) {  // a window with its side panel, solid while the menu is shown
+        p.scale(scale, scale);
+        QPen pen(color, 1.4);
+        pen.setJoinStyle(Qt::RoundJoin);
+        p.setPen(pen);
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(QRectF(1.5, 2.5, 15, 13), 2.5, 2.5);
+        p.drawLine(QPointF(7, 2.5), QPointF(7, 15.5));
+        if (shape == "sidebar-shown") {
+            p.setPen(Qt::NoPen);
+            p.setBrush(color);
+            p.drawRoundedRect(QRectF(2.2, 3.2, 4.1, 11.6), 1.4, 1.4);
+        }
+    } else {  // a window control
+        p.scale(scale, scale);
+        QPen pen(color, 1.2);
+        pen.setCapStyle(Qt::RoundCap);
+        p.setPen(pen);
+        if (shape == "minimize") {
+            p.drawLine(QPointF(3, 10), QPointF(11, 10));
+        } else if (shape == "maximize") {
+            p.drawRect(3, 3, 8, 8);
+        } else if (shape == "restore") {
+            p.drawRect(3, 5, 6, 6);
+            p.drawPolyline(QPolygonF({QPointF(5, 5), QPointF(5, 3), QPointF(11, 3)}));
+            p.drawPolyline(QPolygonF({QPointF(11, 3), QPointF(11, 9), QPointF(9, 9)}));
+        } else {
+            p.drawLine(QPointF(3, 3), QPointF(11, 11));
+            p.drawLine(QPointF(11, 3), QPointF(3, 11));
+        }
+    }
+    p.end();
+    pixmap.setDevicePixelRatio(scale);
+    QIcon icon;
+    icon.addPixmap(pixmap, QIcon::Normal);
+    icon.addPixmap(pixmap, QIcon::Disabled);
     return icon;
 }
