@@ -1,6 +1,7 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QMenu>
 #include <QDockWidget>
 #include <QTextBrowser>
 #include <QPlainTextEdit>
@@ -581,6 +582,88 @@ bool MainWindow::add_extension_entry(rust::Str section, rust::Str group, rust::S
         }
         report("extension_page", key);
     });
+    return true;
+}
+
+int MainWindow::enable_pin_menus() const {
+    int found = 0;
+    for (auto *button : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
+        const QString name = button->objectName();
+        const bool entry = name.startsWith("extNav_") || (name.startsWith("nav") && button->property("nav").isValid());
+        // the entries that fold a group, and the overview pages, are not pinned
+        if (!entry || button->property("pin_menu").toBool() || name == "navWorkloads" || name == "navNetwork" ||
+            name == "navConfig" || name == "navOverview" || name == "navWorkloadsOverview" || name == "navForwards") {
+            continue;
+        }
+        button->setProperty("pin_menu", true);
+        button->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(button, &QWidget::customContextMenuRequested, button, [this, button](const QPoint &where) {
+            QMenu menu(&impl_->window);
+            const bool pinned = button->property("pinned").toBool();
+            auto *action = menu.addAction(pinned ? "Unpin from the top" : "Pin to the top");
+            if (menu.exec(button->mapToGlobal(where)) == action) {
+                report("pin_toggle", button->objectName().toStdString());
+            }
+        });
+        ++found;
+    }
+    return found;
+}
+
+bool MainWindow::set_pins(const rust::Vec<rust::String> &keys, const rust::Vec<rust::String> &titles,
+                          const rust::Vec<rust::String> &buttons) const {
+    auto *bar = impl_->window.findChild<QWidget *>("pinnedBar");
+    auto *layout = bar == nullptr ? nullptr : qobject_cast<QHBoxLayout *>(bar->layout());
+    if (layout == nullptr) {
+        return false;
+    }
+    while (auto *item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    for (auto *button : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
+        button->setProperty("pinned", false);
+    }
+    for (std::size_t index = 0; index < keys.size() && index < titles.size() && index < buttons.size(); ++index) {
+        auto *target = impl_->window.findChild<QAbstractButton *>(text(rust::Str(buttons[index])));
+        if (target == nullptr) {
+            continue;
+        }
+        target->setProperty("pinned", true);
+        auto *tab = new QFrame(bar);
+        tab->setObjectName("pinTab");
+        auto *row = new QHBoxLayout(tab);
+        row->setContentsMargins(8, 0, 2, 0);
+        row->setSpacing(2);
+        auto *open = new QPushButton(text(rust::Str(titles[index])), tab);
+        open->setObjectName("pinOpen");
+        open->setFlat(true);
+        open->setCursor(Qt::PointingHandCursor);
+        auto *close = new QPushButton(QString::fromUtf8("\u00d7"), tab);
+        close->setObjectName("pinClose");
+        close->setFlat(true);
+        close->setFixedWidth(20);
+        close->setToolTip("Unpin from the top");
+        row->addWidget(open);
+        row->addWidget(close);
+        const std::string key = text(rust::Str(keys[index])).toStdString();
+        QObject::connect(open, &QPushButton::clicked, tab, [target]() { target->click(); });
+        QObject::connect(close, &QPushButton::clicked, tab, [this, key]() { report("pin_toggle_key", key); });
+        tab->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(tab, &QWidget::customContextMenuRequested, tab, [this, tab, key](const QPoint &where) {
+            QMenu menu(&impl_->window);
+            auto *one = menu.addAction("Close");
+            auto *all = menu.addAction("Close all");
+            auto *chosen = menu.exec(tab->mapToGlobal(where));
+            if (chosen == one) {
+                report("pin_toggle_key", key);
+            } else if (chosen == all) {
+                report("pin_clear", "");
+            }
+        });
+        layout->addWidget(tab);
+    }
+    bar->setVisible(layout->count() > 0);
     return true;
 }
 

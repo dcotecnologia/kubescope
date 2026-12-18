@@ -24,6 +24,8 @@ mod ffi {
         fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn add_extension_entry(self: &MainWindow, section: &str, group: &str, title: &str, id: &str) -> bool;
+        fn enable_pin_menus(self: &MainWindow) -> i32;
+        fn set_pins(self: &MainWindow, keys: &Vec<String>, titles: &Vec<String>, buttons: &Vec<String>) -> bool;
         fn add_chat_panel(self: &MainWindow, title: &str) -> bool;
         fn show_chat_answer(self: &MainWindow, text: &str, failed: bool) -> bool;
         fn set_extension_visible(self: &MainWindow, id: &str, shown: bool) -> bool;
@@ -191,6 +193,20 @@ impl MainWindow {
     /// reports `extension_page` with `id` when clicked.
     pub fn add_extension_entry(&self, section: &str, group: &str, title: &str, id: &str) -> bool {
         self.0.add_extension_entry(section, group, title, id)
+    }
+
+    /// Gives the entries of the side menu the right-click menu that pins them.
+    pub fn enable_pin_menus(&self) -> usize {
+        usize::try_from(self.0.enable_pin_menus()).unwrap_or(0)
+    }
+
+    /// Draws the pinned tabs in the top bar: for each, the key it is kept by, its title and
+    /// the object name of the menu button it opens. The bar hides when there are none.
+    pub fn set_pins(&self, pins: &[(String, String, String)]) -> bool {
+        let keys: Vec<String> = pins.iter().map(|p| p.0.clone()).collect();
+        let titles: Vec<String> = pins.iter().map(|p| p.1.clone()).collect();
+        let buttons: Vec<String> = pins.iter().map(|p| p.2.clone()).collect();
+        self.0.set_pins(&keys, &titles, &buttons)
     }
 
     /// Adds the chat panel (closed) and the button of the top bar that opens it. A message

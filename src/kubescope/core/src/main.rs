@@ -367,6 +367,15 @@ fn connect_overview(
             &index.to_string(),
         );
     }
+    window.enable_pin_menus();
+    let render_pins = {
+        let pages = ext_pages.clone();
+        let settings = Rc::clone(settings);
+        move |window: &kubescope_ui::MainWindow| {
+            window.set_pins(&pin_tabs(&settings.borrow().pinned_views(), &pages));
+        }
+    };
+    render_pins(window.as_ref());
     let ext_details_runtime = host.runtime.clone();
     let ext_region: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     // each page shows only where it makes sense (the AWS ones in a context that uses AWS)
@@ -541,6 +550,32 @@ fn connect_overview(
         "refresh" | "retry" if kind == "retry" || argument == "overviewRefreshButton" => {
             load(window);
         }
+        "pin_toggle" | "pin_toggle_key" | "pin_clear" => {
+            let mut now = settings.borrow().pinned_views();
+            match kind {
+                "pin_clear" => now.clear(),
+                _ => {
+                    let key = if kind == "pin_toggle" {
+                        pin_key(argument, &ext_pages)
+                    } else {
+                        Some(argument.to_string())
+                    };
+                    if let Some(key) = key {
+                        if let Some(at) = now.iter().position(|k| *k == key) {
+                            now.remove(at);
+                        } else {
+                            now.push(key);
+                        }
+                    }
+                }
+            }
+            {
+                let mut settings = settings.borrow_mut();
+                settings.set_pinned_views(&now);
+                let _ = settings.save();
+            }
+            render_pins(window);
+        }
         "chat_ask" => {
             let Some(panel) = chats.first().cloned() else {
                 return;
@@ -674,6 +709,41 @@ fn connect_overview(
         _ => {}
     });
     window.watch_events();
+}
+
+/// What the settings keep of a pinned entry of the menu: the name of the view in lower case
+/// (`pods`), or `extension:<id>/<section>/<group>/<title>` for the page of an extension.
+fn pin_key(button: &str, pages: &[kubescope_core::host::Page]) -> Option<String> {
+    if let Some(index) = button.strip_prefix("extNav_") {
+        let page = pages.get(index.parse::<usize>().ok()?)?;
+        return Some(format!(
+            "extension:{}/{}/{}/{}",
+            page.extension, page.spec.section, page.spec.group, page.spec.title
+        ));
+    }
+    button.strip_prefix("nav").map(str::to_lowercase)
+}
+
+/// The tabs of the top bar for the pinned keys: key, title and the button each one opens.
+fn pin_tabs(keys: &[String], pages: &[kubescope_core::host::Page]) -> Vec<(String, String, String)> {
+    let names: Vec<&str> = kubescope_ui::navigation::pages().into_iter().map(|(name, _)| name).collect();
+    keys.iter()
+        .filter_map(|key| {
+            let button = (0..pages.len())
+                .map(|index| format!("extNav_{index}"))
+                .find(|name| pin_key(name, pages).as_deref() == Some(key.as_str()))
+                .or_else(|| {
+                    names
+                        .iter()
+                        .find(|name| pin_key(name, pages).as_deref() == Some(key.as_str()))
+                        .map(|name| (*name).to_string())
+                })?;
+            let title = page_titles::list_name(&button)
+                .map(str::to_string)
+                .or_else(|| key.rsplit('/').next().map(str::to_string))?;
+            Some((key.clone(), title, button))
+        })
+        .collect()
 }
 
 /// What reading a list gives: the namespaces, the cells of the rows and the key of each row.
