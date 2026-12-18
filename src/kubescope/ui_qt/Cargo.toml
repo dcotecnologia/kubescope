@@ -1,0 +1,18 @@
+[package]
+name = "kubescope-ui"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+description = "Qt Widgets interface of kubescope: the .ui files, built with uic, and the widgets the pages promote"
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+cxx = "1"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", default-features = false, features = ["qt_gui"] }
+
+[build-dependencies]
+cxx-qt-build = "0.10"

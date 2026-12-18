@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["src/kubescope/core", "tools/dev"]
+members = ["src/kubescope/core", "src/kubescope/ui_qt", "tools/dev"]
 
 # The lint rules of every crate: what ruff (E, F, W, I, B, UP, SIM) and pyright were for
 # the Python code. `make lint` makes every warning an error.
