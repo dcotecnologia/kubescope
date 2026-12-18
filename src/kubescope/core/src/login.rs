@@ -42,6 +42,8 @@ const AUTH_WORDS: [&str; 17] = [
 pub fn is_auth_error(message: &str) -> bool {
     let lowered = message.to_lowercase();
     AUTH_WORDS.iter().any(|word| lowered.contains(word))
+        // the sign-in program of the kubeconfig (`aws eks get-token`...) ran and failed
+        || (lowered.contains("auth exec command") && lowered.contains("failed with status"))
         || (lowered.contains("expired")
             && (lowered.contains("credential") || lowered.contains("token")))
 }

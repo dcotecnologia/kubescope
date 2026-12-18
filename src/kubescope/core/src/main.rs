@@ -16,13 +16,45 @@ use kubescope_core::crashreport;
 use kubescope_core::i18n::{Languages, builtin_english_name};
 use kubescope_core::list_contexts;
 use kubescope_core::list_page;
+use kubescope_core::login::{self, LoginAction};
 use kubescope_core::overview_page;
 use kubescope_core::page_titles;
 use kubescope_core::settings::Settings;
 use kubescope_core::settings_page;
+use kubescope_core::sign_in_page;
 use kubescope_core::theme::Themes;
 use kubescope_core::updates::Github;
 use kubescope_core::window_style;
+
+thread_local! {
+    /// The sign-in the Sign in button runs, while the context in use needs one.
+    static SIGN_IN: RefCell<Option<LoginAction>> = const { RefCell::new(None) };
+}
+
+/// Asks whether a failure of a context is a sign-in that is needed, and with what.
+async fn sign_in_needed(clusters: &Clusters, context: &str, message: &str) -> Option<LoginAction> {
+    if !login::is_auth_error(message) {
+        return None;
+    }
+    let config = kube::config::Kubeconfig::read().ok()?;
+    let (needed, action) =
+        login::check_login(clusters, &config, context, &login::run_command).await;
+    if needed { action } else { None }
+}
+
+/// Shows the Sign in button for an action that is needed, or takes it away.
+fn show_sign_in(window: &kubescope_ui::MainWindow, action: Option<LoginAction>) {
+    match action {
+        Some(action) => {
+            sign_in_page::show(window, &action, &|text| text.to_string());
+            SIGN_IN.with(|slot| *slot.borrow_mut() = Some(action));
+        }
+        None => {
+            sign_in_page::hide(window);
+            SIGN_IN.with(|slot| *slot.borrow_mut() = None);
+        }
+    }
+}
 
 struct Stdin;
 
@@ -174,6 +206,8 @@ fn connect_overview(
     let contexts = contexts.clone();
     let list_runtime = runtime.clone();
     let details_runtime = runtime.clone();
+    let sign_in_runtime = runtime.clone();
+    let sign_in_clusters = Arc::clone(&clusters);
     let details_clusters = Arc::clone(&clusters);
     let runtime = runtime.clone();
     overview_page::reset(window.as_ref());
@@ -189,12 +223,18 @@ fn connect_overview(
             let clusters = Arc::clone(&clusters);
             runtime.spawn(async move {
                 let result = clusters.cluster_overview(&context).await;
+                let sign_in = match &result {
+                    Err(error) => sign_in_needed(&clusters, &context, &error.to_string()).await,
+                    Ok(_) => None,
+                };
                 kubescope_ui::inbox::post(move |window| match result {
                     Ok(overview) => {
+                        show_sign_in(window, None);
                         window.set_busy("overviewRefreshButton", false, true);
                         overview_page::show_overview(window, &overview, &|_, text| text.into());
                     }
                     Err(error) => {
+                        show_sign_in(window, sign_in);
                         window.set_busy("overviewRefreshButton", false, false);
                         overview_page::show_overview_error(window, &error.to_string(), &|text| {
                             text.into()
@@ -229,8 +269,13 @@ fn connect_overview(
             let typed = words.borrow().clone();
             runtime.spawn(async move {
                 let rows = read_list(&clusters, &context, source, chosen.as_deref()).await;
+                let sign_in = match &rows {
+                    Err(error) => sign_in_needed(&clusters, &context, &error.to_string()).await,
+                    Ok(_) => None,
+                };
                 kubescope_ui::inbox::post(move |window| match rows {
                     Ok((namespaces, rows, keys)) => {
+                        show_sign_in(window, None);
                         window.set_busy("refreshButton", false, true);
                         let mut choices = vec!["All namespaces".to_string()];
                         choices.extend(namespaces);
@@ -244,6 +289,7 @@ fn connect_overview(
                         });
                     }
                     Err(error) => {
+                        show_sign_in(window, sign_in);
                         window.set_busy("refreshButton", false, false);
                         let banner =
                             kubescope_core::banner::banner_text(&error.to_string(), &|text| {
@@ -299,7 +345,38 @@ fn connect_overview(
             settings.set_sidebar_collapsed(argument == "1");
             let _ = settings.save();
         }
+        "sign_in" => {
+            let Some(action) = SIGN_IN.with(|slot| slot.borrow().clone()) else {
+                return;
+            };
+            window.set_busy("loginButton", true, false);
+            let clusters = Arc::clone(&sign_in_clusters);
+            sign_in_runtime.spawn(async move {
+                let result = login::run_login_here(&clusters, &action).await;
+                kubescope_ui::inbox::post(move |window| {
+                    window.set_busy("loginButton", false, false);
+                    match result {
+                        Ok(()) if !action.interactive => {
+                            show_sign_in(window, None);
+                            // the reload buttons ask for the data again
+                            window.click("overviewRefreshButton");
+                            window.click("refreshButton");
+                        }
+                        Ok(()) => {
+                            window.set_text(
+                                "statusLabel",
+                                "Finish in the terminal that opened, then press Refresh.",
+                            );
+                        }
+                        Err(error) => {
+                            window.set_text("noticeLabel", &error.to_string());
+                        }
+                    }
+                });
+            });
+        }
         "context" => {
+            show_sign_in(window, None);
             {
                 let mut settings = settings.borrow_mut();
                 if settings.remember_last_context() {

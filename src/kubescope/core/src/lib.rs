@@ -34,6 +34,7 @@ pub mod paths;
 pub mod pods;
 pub(crate) mod pyish;
 pub mod settings_page;
+pub mod sign_in_page;
 pub use kubescope_sdk::ansi;
 pub use kubescope_sdk::quantity;
 pub use kubescope_sdk::redact;

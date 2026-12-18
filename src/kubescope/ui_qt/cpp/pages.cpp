@@ -630,6 +630,9 @@ void MainWindow::watch_events() const {
             });
         }
     }
+    if (auto *login = impl_->window.findChild<QAbstractButton *>("loginButton")) {
+        QObject::connect(login, &QAbstractButton::clicked, &impl_->window, []() { report("sign_in", ""); });
+    }
     if (auto *search = impl_->window.findChild<QLineEdit *>("searchInput")) {
         QObject::connect(search, &QLineEdit::textChanged, &impl_->window,
                          [](const QString &words) { report("filter", words.toStdString()); });

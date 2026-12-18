@@ -95,3 +95,5 @@ Aba Shortcuts: tabela com os 14 atalhos editáveis (texto, não o editor de tecl
 ## Menu lateral, abas das Settings, spinner e contextos
 
 Menu lateral: arrastar a borda muda a largura (salva em `sidebar_width`, duplo clique volta a 240), o botão do cabeçalho esconde/mostra com animação de 220 ms (salva `sidebar_collapsed`). Abas das Settings (General/Kube/Shortcuts/Integrations/Extensions) trocam os cartões. Botões de reload giram enquanto carregam e ficam verdes com um tique ao terminar bem. Contextos desconectados saem da caixa; o último contexto é reaberto quando "lembrar" está ligado. Primeira coluna das tabelas agora pode ser redimensionada. Não verificado com a janela real (só offscreen e testes). Ainda faltam muitas funções do original (ver lista de pendências).
+
+Contexto sem login: falha do programa de login do kubeconfig ("auth exec command ... failed with status") agora é reconhecida como autenticação (banner "Authentication failed...", ponto âmbar), o botão Sign in aparece com o texto do original e roda o login (`aws sso login`...) e recarrega. O fluxo interativo (chaves de acesso, terminal próprio) e a execução real do login não foram testados.

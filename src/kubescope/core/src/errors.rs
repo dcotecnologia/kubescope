@@ -37,6 +37,8 @@ const AUTH_WORDS: [&str; 17] = [
 pub fn is_auth_error(message: &str) -> bool {
     let lowered = message.to_lowercase();
     AUTH_WORDS.iter().any(|word| lowered.contains(word))
+        // the sign-in program of the kubeconfig (`aws eks get-token`...) ran and failed
+        || (lowered.contains("auth exec command") && lowered.contains("failed with status"))
         || (lowered.contains("expired")
             && (lowered.contains("credential") || lowered.contains("token")))
 }
@@ -189,6 +191,12 @@ mod tests {
             "Context not found"
         );
         assert_eq!(title("az login required"), "Authentication failed");
+        assert_eq!(
+            title(
+                "auth error: auth exec command 'aws' failed with status exit status: 255: Output { status: x }"
+            ),
+            "Authentication failed"
+        );
         assert_eq!(title("AccessDenied"), "Access denied");
         assert_eq!(title("pods is forbidden"), "Access denied");
         assert_eq!(title("Could not resolve host: x"), "No network connection");
