@@ -1,7 +1,7 @@
 //! Kubernetes core of kubescope, ported from `kubescope.cluster`.
 
 pub mod about;
-pub mod ansi;
+
 pub mod app;
 pub mod archive;
 pub mod changelog;
@@ -28,6 +28,7 @@ pub mod overview;
 pub mod paths;
 pub mod pods;
 pub(crate) mod pyish;
+pub use kubescope_sdk::ansi;
 pub use kubescope_sdk::quantity;
 pub use kubescope_sdk::redact;
 pub mod replacement;

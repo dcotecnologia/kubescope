@@ -9,7 +9,6 @@ use clap::{Args, Subcommand, ValueEnum};
 use serde_json::{Value, json};
 
 use crate::ClusterError;
-use crate::ansi::paint;
 use crate::client::Clusters;
 use crate::config::ClusterConfig;
 use crate::integrations::Integrations;
@@ -20,6 +19,7 @@ use crate::pods::{PodInfo, Workload};
 use crate::resources::{is_cluster_wide, known_kinds};
 use crate::rows::ClusterResource;
 use crate::writes::WriteMode;
+use kubescope_sdk::ansi::paint;
 
 pub const DEFAULT_NAMESPACE: &str = "default";
 const WORKLOAD_KINDS: [&str; 3] = ["Deployment", "StatefulSet", "DaemonSet"];
