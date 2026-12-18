@@ -8,6 +8,7 @@ int kubescope_ui_forms_that_open();
 /// Starts the Qt application the tests and the window share.
 void kubescope_ui_application();
 
+#include <QString>
 #include <memory>
 
 class QMainWindow;
@@ -49,6 +50,13 @@ public:
     bool set_picture(rust::Str name, rust::Str path, int width) const;
     /// Shows or hides a widget (by object name).
     bool set_visible(rust::Str name, bool visible) const;
+    /// The colors and motion of the loading bars of the tables.
+    void set_shimmer(rust::Str accent, rust::Str bars, rust::Str words, bool animated) const;
+    /// Grey bars with a band of light stand where the rows of a table will be while it loads.
+    bool set_loading(rust::Str name, bool loading) const;
+    /// Says in the middle of an empty table why it has no row; empty text takes it away.
+    bool set_empty_message(rust::Str name, rust::Str message) const;
+    bool is_loading(rust::Str name) const;
     /// Sets the state of the dot beside the context box (`unknown`, `ok`, `error`, `auth`).
     void set_health(rust::Str state, rust::Str tooltip) const;
     /// The arrows of the entries that fold a section, in a color.
@@ -62,6 +70,16 @@ public:
     /// to the system (false).
     void set_custom_frame(bool custom) const;
     bool custom_frame() const;
+    /// Checks or unchecks a check box (by object name; `page/name` for one of a page).
+    bool set_checked(rust::Str name, bool checked) const;
+    /// 1 when the check box is checked, 0 when not, -1 when there is none.
+    int is_checked(rust::Str name) const;
+    /// Replaces the entries of a combo box: the labels shown and the value each stands for;
+    /// the entry whose value is `selected` is chosen (the first when none is).
+    bool set_combo(rust::Str name, const rust::Vec<rust::String> &labels, const rust::Vec<rust::String> &values,
+                   rust::Str selected) const;
+    /// The value of the entry a combo box shows; empty when there is none.
+    rust::String combo_value(rust::Str name) const;
     /// The page the stack shows.
     int current_page() const;
     /// Shows the window and runs the application until it closes; with a file name in
@@ -70,6 +88,7 @@ public:
 
 private:
     struct Impl;
+    class LoadingShimmer *shimmer_of(const QString &name) const;
     std::unique_ptr<Impl> impl_;
 };
 

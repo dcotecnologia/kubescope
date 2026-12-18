@@ -42,6 +42,7 @@ void report(const std::string &kind, const std::string &argument) {
 #include <QVBoxLayout>
 
 #include "kubescope/pages.h"
+#include "kubescope/views/loading_shimmer.h"
 #include "kubescope/views/widgets.h"
 #include "ui_forwards_page.h"
 #include "ui_log_tab.h"
@@ -101,6 +102,11 @@ struct MainWindow::Impl {
     HealthDot *health = nullptr;
     AccessBadge *access = nullptr;
     WindowFrame *frame = nullptr;
+    QMap<QString, LoadingShimmer *> shimmers;  // the bars of each table that loads
+    QColor shimmer_accent{"#3220a0"};
+    QColor shimmer_bars{"#8a919c"};
+    QColor shimmer_text{"#7b8089"};
+    bool shimmer_animated = true;
     QMap<QString, NavChevron *> chevrons;  // the arrow of each button that folds a section
     Impl() {
         form.setupUi(&window);
@@ -361,6 +367,9 @@ void MainWindow::watch_events() const {
             });
         }
     }
+    if (auto *save = find_in<QAbstractButton>(impl_->window, "settingsHost/saveButton")) {
+        QObject::connect(save, &QAbstractButton::clicked, &impl_->window, []() { report("save", ""); });
+    }
     if (auto *combo = impl_->window.findChild<QComboBox *>("contextCombo")) {
         QObject::connect(combo, &QComboBox::textActivated, &impl_->window, [](const QString &choice) {
             report("context", choice.toStdString());
@@ -390,6 +399,51 @@ bool MainWindow::set_visible(rust::Str name, bool visible) const {
     return true;
 }
 
+void MainWindow::set_shimmer(rust::Str accent, rust::Str bars, rust::Str words, bool animated) const {
+    impl_->shimmer_accent = QColor(text(accent));
+    impl_->shimmer_bars = QColor(text(bars));
+    impl_->shimmer_text = QColor(text(words));
+    impl_->shimmer_animated = animated;
+}
+
+LoadingShimmer *MainWindow::shimmer_of(const QString &name) const {
+    Impl &impl = *impl_;
+    if (auto *known = impl.shimmers.value(name, nullptr)) {
+        return known;
+    }
+    auto *table = find_in<QTableWidget>(impl.window, name);
+    if (table == nullptr) {
+        return nullptr;
+    }
+    auto *made = new LoadingShimmer(table, impl.shimmer_accent, impl.shimmer_bars, impl.shimmer_text,
+                                    impl.shimmer_animated);
+    impl.shimmers.insert(name, made);
+    return made;
+}
+
+bool MainWindow::set_loading(rust::Str name, bool loading) const {
+    auto *shimmer = shimmer_of(text(name));
+    if (shimmer == nullptr) {
+        return false;
+    }
+    shimmer->set_active(loading);
+    return true;
+}
+
+bool MainWindow::set_empty_message(rust::Str name, rust::Str message) const {
+    auto *shimmer = shimmer_of(text(name));
+    if (shimmer == nullptr) {
+        return false;
+    }
+    shimmer->set_message(text(message));
+    return true;
+}
+
+bool MainWindow::is_loading(rust::Str name) const {
+    auto *shimmer = impl_->shimmers.value(text(name), nullptr);
+    return shimmer != nullptr && shimmer->active();
+}
+
 void MainWindow::set_access(rust::Str label, rust::Str tone, bool unlocked, rust::Str tip) const {
     impl_->access->show_access(text(label), QColor(text(tone)), unlocked, text(tip));
 }
@@ -411,6 +465,40 @@ void MainWindow::set_chevron_color(rust::Str color) const {
 int MainWindow::section_open(rust::Str frame) const {
     auto *target = find_in(impl_->window, text(frame));
     return target == nullptr ? -1 : static_cast<int>(target->property("open").toBool());
+}
+
+bool MainWindow::set_checked(rust::Str name, bool checked) const {
+    auto *box = find_in<QAbstractButton>(impl_->window, text(name));
+    if (box == nullptr) {
+        return false;
+    }
+    box->setChecked(checked);
+    return true;
+}
+
+int MainWindow::is_checked(rust::Str name) const {
+    auto *box = find_in<QAbstractButton>(impl_->window, text(name));
+    return box == nullptr ? -1 : static_cast<int>(box->isChecked());
+}
+
+bool MainWindow::set_combo(rust::Str name, const rust::Vec<rust::String> &labels, const rust::Vec<rust::String> &values,
+                           rust::Str selected) const {
+    auto *combo = find_in<QComboBox>(impl_->window, text(name));
+    if (combo == nullptr) {
+        return false;
+    }
+    const QSignalBlocker blocker(combo);
+    combo->clear();
+    for (std::size_t index = 0; index < labels.size() && index < values.size(); ++index) {
+        combo->addItem(text(rust::Str(labels[index])), text(rust::Str(values[index])));
+    }
+    combo->setCurrentIndex(qMax(0, combo->findData(text(selected))));
+    return true;
+}
+
+rust::String MainWindow::combo_value(rust::Str name) const {
+    auto *combo = find_in<QComboBox>(impl_->window, text(name));
+    return combo == nullptr ? rust::String() : rust::String(combo->currentData().toString().toStdString());
 }
 
 int MainWindow::current_page() const { return impl_->form.pages->currentIndex(); }

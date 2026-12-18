@@ -41,7 +41,21 @@ mod ffi {
         fn watch_events(self: &MainWindow);
         fn set_picture(self: &MainWindow, name: &str, path: &str, width: i32) -> bool;
         fn set_visible(self: &MainWindow, name: &str, visible: bool) -> bool;
+        fn set_shimmer(self: &MainWindow, accent: &str, bars: &str, words: &str, animated: bool);
+        fn set_loading(self: &MainWindow, name: &str, loading: bool) -> bool;
+        fn set_empty_message(self: &MainWindow, name: &str, message: &str) -> bool;
+        fn is_loading(self: &MainWindow, name: &str) -> bool;
         fn set_health(self: &MainWindow, state: &str, tooltip: &str);
+        fn set_checked(self: &MainWindow, name: &str, checked: bool) -> bool;
+        fn is_checked(self: &MainWindow, name: &str) -> i32;
+        fn set_combo(
+            self: &MainWindow,
+            name: &str,
+            labels: &Vec<String>,
+            values: &Vec<String>,
+            selected: &str,
+        ) -> bool;
+        fn combo_value(self: &MainWindow, name: &str) -> String;
         fn set_custom_frame(self: &MainWindow, custom: bool);
         fn custom_frame(self: &MainWindow) -> bool;
         fn set_access(self: &MainWindow, text: &str, tone: &str, unlocked: bool, tip: &str);
@@ -182,6 +196,26 @@ impl MainWindow {
     }
 
     /// Shows or hides a widget (by object name).
+    /// The colors and motion of the loading bars of the tables.
+    pub fn set_shimmer(&self, accent: &str, bars: &str, words: &str, animated: bool) {
+        self.0.set_shimmer(accent, bars, words, animated);
+    }
+
+    /// Grey bars with a band of light stand where the rows of a table will be while it loads.
+    pub fn set_loading(&self, table: &str, loading: bool) -> bool {
+        self.0.set_loading(table, loading)
+    }
+
+    /// Says in the middle of an empty table why it has no row; an empty text takes it away.
+    pub fn set_empty_message(&self, table: &str, message: &str) -> bool {
+        self.0.set_empty_message(table, message)
+    }
+
+    /// Whether the bars of a table are on.
+    pub fn is_loading(&self, table: &str) -> bool {
+        self.0.is_loading(table)
+    }
+
     pub fn set_visible(&self, name: &str, visible: bool) -> bool {
         self.0.set_visible(name, visible)
     }
@@ -205,6 +239,32 @@ impl MainWindow {
     /// Whether the window draws its own title bar.
     pub fn custom_frame(&self) -> bool {
         self.0.custom_frame()
+    }
+
+    /// Checks or unchecks a check box (by object name; `page/name` for one of a page).
+    pub fn set_checked(&self, name: &str, checked: bool) -> bool {
+        self.0.set_checked(name, checked)
+    }
+
+    /// Whether a check box is checked; None when there is no such box.
+    pub fn is_checked(&self, name: &str) -> Option<bool> {
+        match self.0.is_checked(name) {
+            -1 => None,
+            checked => Some(checked == 1),
+        }
+    }
+
+    /// Replaces the entries of a combo box: what each shows and the value it stands for;
+    /// the entry with the value `selected` is chosen (the first when none is).
+    pub fn set_combo(&self, name: &str, entries: &[(String, String)], selected: &str) -> bool {
+        let labels = entries.iter().map(|(label, _)| label.clone()).collect();
+        let values = entries.iter().map(|(_, value)| value.clone()).collect();
+        self.0.set_combo(name, &labels, &values, selected)
+    }
+
+    /// The value of the entry a combo box shows.
+    pub fn combo_value(&self, name: &str) -> String {
+        self.0.combo_value(name)
     }
 
     /// The color of the arrows of the entries that fold a section.

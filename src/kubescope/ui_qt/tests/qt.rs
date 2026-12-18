@@ -166,13 +166,40 @@ fn the_top_bar_and_the_menu_have_their_pieces() {
     assert!(window.geometry("chevron_navWorkloads").is_some());
 }
 
+fn the_settings_form_takes_and_gives_back_its_values() {
+    let window = MainWindow::new();
+    assert!(window.set_checked("settingsHost/debugCheck", true));
+    assert_eq!(window.is_checked("settingsHost/debugCheck"), Some(true));
+    assert_eq!(window.is_checked("settingsHost/noSuchCheck"), None);
+    let sizes: Vec<(String, String)> = [("85%", "85"), ("100%", "100"), ("115%", "115")]
+        .iter()
+        .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+        .collect();
+    assert!(window.set_combo("settingsHost/textSizeCombo", &sizes, "115"));
+    assert_eq!(window.combo_value("settingsHost/textSizeCombo"), "115");
+    assert!(window.set_combo("settingsHost/textSizeCombo", &sizes, "7"));
+    assert_eq!(window.combo_value("settingsHost/textSizeCombo"), "85");
+}
+
+fn tables_show_bars_while_they_load() {
+    let window = MainWindow::new();
+    window.set_shimmer("#3220a0", "#8a919c", "#7b8089", false);
+    assert!(!window.is_loading("workloadTable"));
+    assert!(window.set_loading("workloadTable", true));
+    assert!(window.is_loading("workloadTable"));
+    assert!(window.set_loading("workloadTable", false));
+    assert!(!window.is_loading("workloadTable"));
+    assert!(window.set_empty_message("workloadTable", "No pods"));
+    assert!(!window.set_loading("noSuchTable", true));
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 12] = [
+    let tests: [(&str, fn()); 14] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -216,6 +243,14 @@ fn main() {
         (
             "the_top_bar_and_the_menu_have_their_pieces",
             the_top_bar_and_the_menu_have_their_pieces,
+        ),
+        (
+            "the_settings_form_takes_and_gives_back_its_values",
+            the_settings_form_takes_and_gives_back_its_values,
+        ),
+        (
+            "tables_show_bars_while_they_load",
+            tables_show_bars_while_they_load,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",
