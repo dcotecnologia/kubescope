@@ -556,3 +556,62 @@ def test_for_each_goes_on_after_a_failure_and_says_which_failed() -> None:
     assert done == [("dev", "ns", "a"), ("dev", "Deployment", "other", "c")]
     assert failed == [(("ns", "b"), "budget")]
     assert writes.for_each(action, "dev", []) == []
+
+
+def test_reveal_secret_decodes_the_values(monkeypatch) -> None:
+    import base64
+
+    asked = []
+
+    def fake_get(path: str, context: str, *_rest, **_options):
+        asked.append((path, context))
+        return {
+            "data": {
+                "user": base64.b64encode(b"admin").decode(),
+                "blob": base64.b64encode(b"\xff\xfe\x00").decode(),
+            },
+            "stringData": {"plain": "text"},
+        }
+
+    monkeypatch.setattr(writes.cluster, "_get_json", fake_get)
+    reviews = []
+    monkeypatch.setattr(writes, "_may", lambda *args: reviews.append(args) or True)
+
+    values = writes.reveal_secret("dev", "ops", "db")
+
+    assert reviews == [("dev", "ops", ("get", "", "secrets", ""), "db")]
+
+    assert asked == [("/api/v1/namespaces/ops/secrets/db", "dev")]
+    assert values["user"] == "admin"
+    assert values["plain"] == "text"
+    assert values["blob"].startswith("<binary")
+
+
+def test_reveal_secret_needs_the_permission_of_the_cluster(monkeypatch) -> None:
+    def fail(*_args, **_options):
+        raise AssertionError("the Secret must not be read")
+
+    monkeypatch.setattr(writes.cluster, "_get_json", fail)
+    monkeypatch.setattr(writes, "_may", lambda *_args: False)
+    assert not writes.may_reveal_secret("dev", "ops", "db")
+    with pytest.raises(ClusterError, match="not allowed"):
+        writes.reveal_secret("dev", "ops", "db")
+
+    def broken(*_args):
+        raise ClusterError("no answer")
+
+    monkeypatch.setattr(writes, "_may", broken)  # a review that fails says no
+    assert not writes.may_reveal_secret("dev", "ops", "db")
+
+
+def test_access_review_of_one_object_names_it(monkeypatch) -> None:
+    sent = []
+
+    def fake_write(method, path, context, body=None, *_rest):
+        sent.append(body)
+        return b'{"status": {"allowed": true}}'
+
+    monkeypatch.setattr(writes, "_write", fake_write)
+    assert writes._may("dev", "ops", ("get", "", "secrets", ""), "db")
+    attributes = sent[0]["spec"]["resourceAttributes"]
+    assert attributes["name"] == "db" and attributes["resource"] == "secrets"
