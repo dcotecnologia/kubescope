@@ -16,6 +16,7 @@ pub mod diagnostics;
 pub mod errors;
 pub mod forwards;
 pub mod highlight;
+pub mod host;
 pub mod i18n;
 pub mod ini;
 pub mod integrations;
