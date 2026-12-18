@@ -56,6 +56,10 @@ public:
     /// The width of the side menu (0 for the usual one) and whether it is hidden; `animated` says
     /// whether it slides.
     void set_sidebar(int width, bool collapsed, bool animated) const;
+    /// Shows a page of the stack, and names the tab of a tab widget on it.
+    bool show_page(int page, rust::Str tabs, int tab, rust::Str tab_title) const;
+    /// The keys the rows of the next table fill carry, one for each row, in the order given.
+    void set_row_keys(const rust::Vec<rust::String> &keys) const;
     /// The button spins while the work it started runs; when it ends well it turns green with a tick.
     void set_busy(rust::Str name, bool busy, bool ok) const;
     bool set_loading(rust::Str name, bool loading) const;

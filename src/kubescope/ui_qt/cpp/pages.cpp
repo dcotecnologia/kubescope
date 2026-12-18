@@ -1,6 +1,8 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QPlainTextEdit>
+#include <QTabWidget>
 #include <QCheckBox>
 #include <QEasingCurve>
 #include <QFileDialog>
@@ -183,6 +185,7 @@ struct MainWindow::Impl {
     };
     QMap<QString, Busy> busy;
     SidebarGrip *grip = nullptr;
+    QStringList next_keys;  // the keys the next table fill gives its rows
     QVariantAnimation *slide = nullptr;
     bool menu_collapsed = false;
     int menu_width = kMenuUsual;  // what the menu is wide when it is shown
@@ -545,7 +548,29 @@ bool MainWindow::set_text(rust::Str name, rust::Str value) const {
     if (target == nullptr) {
         return false;
     }
+    if (auto *plain = qobject_cast<QPlainTextEdit *>(target)) {
+        plain->setPlainText(text(value));
+        return true;
+    }
     return target->setProperty("text", text(value));
+}
+
+bool MainWindow::show_page(int page, rust::Str title_of_tab_widget, int tab, rust::Str tab_title) const {
+    impl_->form.pages->setCurrentIndex(page);
+    impl_->show_refresh_button(page);
+    if (auto *tabs = find_in<QTabWidget>(impl_->window, text(title_of_tab_widget))) {
+        if (tab >= 0 && tab < tabs->count()) {
+            tabs->setTabText(tab, text(tab_title));
+        }
+    }
+    return true;
+}
+
+void MainWindow::set_row_keys(const rust::Vec<rust::String> &keys) const {
+    impl_->next_keys.clear();
+    for (const auto &key : keys) {
+        impl_->next_keys.append(text(rust::Str(key)));
+    }
 }
 
 bool MainWindow::set_bar(rust::Str name, int percent, rust::Str level) const {
@@ -586,6 +611,24 @@ void MainWindow::watch_events() const {
     }
     if (auto *save = find_in<QAbstractButton>(impl_->window, "settingsHost/saveButton")) {
         QObject::connect(save, &QAbstractButton::clicked, &impl_->window, []() { report("save", ""); });
+    }
+    // a list: Details opens the row that is selected, and so does a double click
+    if (auto *table = impl_->window.findChild<QTableWidget *>("workloadTable")) {
+        auto open = [table](int row) {
+            if (auto *item = table->item(row, 0)) {
+                report("details", item->data(Qt::UserRole).toString().toStdString());
+            }
+        };
+        QObject::connect(table, &QTableWidget::cellDoubleClicked, &impl_->window,
+                         [open](int row, int) { open(row); });
+        if (auto *button = impl_->window.findChild<QAbstractButton *>("detailsButton")) {
+            QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [table, open]() {
+                const auto rows = table->selectionModel()->selectedRows();
+                if (!rows.isEmpty()) {
+                    open(rows.first().row());
+                }
+            });
+        }
     }
     if (auto *search = impl_->window.findChild<QLineEdit *>("searchInput")) {
         QObject::connect(search, &QLineEdit::textChanged, &impl_->window,
@@ -707,12 +750,16 @@ bool MainWindow::set_table(rust::Str name, const rust::Vec<rust::String> &cells,
             }
             auto *item = new QTableWidgetItem(value);
             item->setToolTip(value);
+            if (column == 0 && row < impl_->next_keys.size()) {
+                item->setData(Qt::UserRole, impl_->next_keys.at(row));
+            }
             if ((read_only >> column) & 1) {
                 item->setFlags(item->flags() & ~Qt::ItemIsEditable);
             }
             table->setItem(row, column, item);
         }
     }
+    impl_->next_keys.clear();
     table->setTextElideMode(Qt::ElideMiddle);
     table->setSortingEnabled(sortable);
     return true;

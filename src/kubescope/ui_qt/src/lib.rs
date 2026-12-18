@@ -43,6 +43,8 @@ mod ffi {
         fn set_visible(self: &MainWindow, name: &str, visible: bool) -> bool;
         fn set_shimmer(self: &MainWindow, accent: &str, bars: &str, words: &str, animated: bool);
         fn set_sidebar(self: &MainWindow, width: i32, collapsed: bool, animated: bool);
+        fn show_page(self: &MainWindow, page: i32, tabs: &str, tab: i32, tab_title: &str) -> bool;
+        fn set_row_keys(self: &MainWindow, keys: &Vec<String>);
         fn set_busy(self: &MainWindow, name: &str, busy: bool, ok: bool);
         fn set_loading(self: &MainWindow, name: &str, loading: bool) -> bool;
         fn set_empty_message(self: &MainWindow, name: &str, message: &str) -> bool;
@@ -221,6 +223,17 @@ impl MainWindow {
     /// whether it slides.
     pub fn set_sidebar(&self, width: i32, collapsed: bool, animated: bool) {
         self.0.set_sidebar(width, collapsed, animated);
+    }
+
+    /// Shows a page of the stack and names a tab of the tab widget `tabs` on it.
+    pub fn show_page(&self, page: i32, tabs: &str, tab: i32, tab_title: &str) -> bool {
+        self.0.show_page(page, tabs, tab, tab_title)
+    }
+
+    /// The keys the rows of the next table fill carry, one for each row. A row that is opened
+    /// (double click, or Details) reports its key.
+    pub fn set_row_keys(&self, keys: &[String]) {
+        self.0.set_row_keys(&keys.to_vec());
     }
 
     /// The button spins while the work it started runs; with `ok`, a button whose work ended

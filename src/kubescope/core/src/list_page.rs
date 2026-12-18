@@ -208,8 +208,47 @@ pub fn workload_rows(workloads: &[Workload]) -> Vec<Vec<String>> {
         .collect()
 }
 
+/// The key a row carries, which a row that is opened reports: its kind, namespace and name.
+pub fn row_key(kind: &str, namespace: &str, name: &str) -> String {
+    format!("{kind}|{namespace}|{name}")
+}
+
+/// The kind, namespace and name a key holds.
+pub fn parse_key(key: &str) -> Option<(&str, &str, &str)> {
+    let mut parts = key.splitn(3, '|');
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(kind), Some(namespace), Some(name)) if !kind.is_empty() && !name.is_empty() => {
+            Some((kind, namespace, name))
+        }
+        _ => None,
+    }
+}
+
+/// The keys of the rows of a generic resource list.
+pub fn resource_keys(rows: &[ClusterResource]) -> Vec<String> {
+    rows.iter()
+        .map(|row| row_key(&row.kind, &row.namespace, &row.name))
+        .collect()
+}
+
+/// The keys of the Pods.
+pub fn pod_keys(pods: &[PodInfo]) -> Vec<String> {
+    pods.iter()
+        .map(|pod| row_key("Pod", &pod.namespace, &pod.name))
+        .collect()
+}
+
+/// The keys of the workloads.
+pub fn workload_keys(workloads: &[Workload]) -> Vec<String> {
+    workloads
+        .iter()
+        .map(|one| row_key(&one.kind, &one.namespace, &one.name))
+        .collect()
+}
+
 /// What the page needs from the window.
 pub trait Table {
+    fn set_row_keys(&self, keys: &[String]);
     fn set_headers(&self, name: &str, labels: &[String]) -> bool;
     fn set_table(&self, name: &str, cells: &[String], columns: i32) -> bool;
     fn set_loading(&self, name: &str, loading: bool) -> bool;
@@ -221,6 +260,10 @@ pub trait Table {
 }
 
 impl Table for kubescope_ui::MainWindow {
+    fn set_row_keys(&self, keys: &[String]) {
+        kubescope_ui::MainWindow::set_row_keys(self, keys);
+    }
+
     fn set_headers(&self, name: &str, labels: &[String]) -> bool {
         kubescope_ui::MainWindow::set_headers(self, name, labels)
     }
@@ -275,6 +318,7 @@ pub fn show_rows(
     source: Source,
     name: &str,
     rows: &[Vec<String>],
+    keys: &[String],
     words: &str,
     translate: &dyn Fn(&str) -> String,
 ) {
@@ -284,6 +328,7 @@ pub fn show_rows(
     table.set_loading(TABLE, false);
     table.set_text("summaryLabel", &format!("{0} of {0} {name}", rows.len()));
     table.set_headers(TABLE, &labels);
+    table.set_row_keys(keys);
     table.set_table(TABLE, &cells, i32::try_from(columns).unwrap_or(1));
     table.set_empty_message(
         TABLE,
@@ -336,6 +381,7 @@ mod tests {
     }
 
     impl Table for Fake {
+        fn set_row_keys(&self, _: &[String]) {}
         fn set_headers(&self, _: &str, labels: &[String]) -> bool {
             *self.labels.borrow_mut() = labels.to_vec();
             true
@@ -415,6 +461,7 @@ mod tests {
             Source::Resources("ConfigMap"),
             "Config Maps",
             &resource_rows(&[row("app", &["2"])], 3),
+            &[],
             "",
             &same,
         );
@@ -490,12 +537,22 @@ mod tests {
     }
 
     #[test]
+    fn a_key_names_the_row_it_belongs_to() {
+        let key = row_key("Deployment", "shop", "api");
+        assert_eq!(parse_key(&key), Some(("Deployment", "shop", "api")));
+        assert_eq!(parse_key("Node||ip-10|x"), Some(("Node", "", "ip-10|x")));
+        assert_eq!(parse_key("broken"), None);
+        assert_eq!(resource_keys(&[row("app", &[])]), ["ConfigMap|default|app"]);
+    }
+
+    #[test]
     fn a_list_without_rows_says_so() {
         let table = Fake::default();
         show_rows(
             &table,
             Source::Resources("ConfigMap"),
             "Config Maps",
+            &[],
             &[],
             "",
             &same,

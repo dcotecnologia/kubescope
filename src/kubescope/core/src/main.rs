@@ -170,6 +170,8 @@ fn connect_overview(
     let selected = Rc::new(RefCell::new(selected));
     let contexts = contexts.clone();
     let list_runtime = runtime.clone();
+    let details_runtime = runtime.clone();
+    let details_clusters = Arc::clone(&clusters);
     let runtime = runtime.clone();
     overview_page::reset(window.as_ref());
     let load = {
@@ -225,7 +227,7 @@ fn connect_overview(
             runtime.spawn(async move {
                 let rows = read_list(&clusters, &context, source, chosen.as_deref()).await;
                 kubescope_ui::inbox::post(move |window| match rows {
-                    Ok((namespaces, rows)) => {
+                    Ok((namespaces, rows, keys)) => {
                         window.set_busy("refreshButton", false, true);
                         let mut choices = vec!["All namespaces".to_string()];
                         choices.extend(namespaces);
@@ -234,7 +236,7 @@ fn connect_overview(
                             &choices,
                             chosen.as_deref().unwrap_or("All namespaces"),
                         );
-                        list_page::show_rows(window, source, name, &rows, &typed, &|text| {
+                        list_page::show_rows(window, source, name, &rows, &keys, &typed, &|text| {
                             text.into()
                         });
                     }
@@ -308,6 +310,32 @@ fn connect_overview(
             load(window);
         }
         "refresh" => load_list(window),
+        "details" => {
+            let (Some(context), Some((kind, namespace, name))) = (
+                selected.borrow().clone(),
+                list_page::parse_key(argument)
+                    .map(|(k, n, m)| (k.to_string(), n.to_string(), m.to_string())),
+            ) else {
+                return;
+            };
+            let clusters = Arc::clone(&details_clusters);
+            details_runtime.spawn(async move {
+                let result = clusters
+                    .resource_details(&context, &kind, &namespace, &name)
+                    .await;
+                kubescope_ui::inbox::post(move |window| match result {
+                    Ok(document) => {
+                        let text = serde_json::to_string_pretty(&document).unwrap_or_default();
+                        window.set_text("viewerHost/sampleText", &text);
+                        window.show_page(3, "viewerHost/viewerTabs", 0, &format!("{kind}: {name}"));
+                        set_titles(window, 3, "");
+                    }
+                    Err(error) => {
+                        window.set_text("noticeLabel", &error.to_string());
+                    }
+                });
+            });
+        }
         "filter" => {
             *words.borrow_mut() = argument.to_string();
             if let Some((_, name)) = *open_list.borrow() {
@@ -334,28 +362,43 @@ fn connect_overview(
     window.watch_events();
 }
 
+/// What reading a list gives: the namespaces, the cells of the rows and the key of each row.
+type ListRead = (Vec<String>, Vec<Vec<String>>, Vec<String>);
+
 /// The rows of a list, read from the cluster.
 async fn read_list(
     clusters: &Clusters,
     context: &str,
     source: list_page::Source,
     namespace: Option<&str>,
-) -> Result<(Vec<String>, Vec<Vec<String>>), kubescope_core::ClusterError> {
+) -> Result<ListRead, kubescope_core::ClusterError> {
     Ok(match source {
         list_page::Source::Pods => {
             let (names, pods) = clusters.pods(context, namespace).await?;
-            (names, list_page::pod_rows(&pods))
+            (
+                names,
+                list_page::pod_rows(&pods),
+                list_page::pod_keys(&pods),
+            )
         }
         list_page::Source::Workloads(kind) => {
             let (names, rows) = clusters
                 .workloads(context, namespace, Some(&[kind]))
                 .await?;
-            (names, list_page::workload_rows(&rows))
+            (
+                names,
+                list_page::workload_rows(&rows),
+                list_page::workload_keys(&rows),
+            )
         }
         list_page::Source::Resources(kind) => {
             let (names, rows) = clusters.cluster_resources(context, namespace, kind).await?;
             let columns = list_page::headers(source, &|text| text.into()).len();
-            (names, list_page::resource_rows(&rows, columns))
+            (
+                names,
+                list_page::resource_rows(&rows, columns),
+                list_page::resource_keys(&rows),
+            )
         }
     })
 }
