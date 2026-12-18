@@ -415,6 +415,9 @@ void MainWindow::watch_events() const {
     if (auto *save = find_in<QAbstractButton>(impl_->window, "settingsHost/saveButton")) {
         QObject::connect(save, &QAbstractButton::clicked, &impl_->window, []() { report("save", ""); });
     }
+    if (auto *reset = find_in<QAbstractButton>(impl_->window, "settingsHost/shortcutsResetButton")) {
+        QObject::connect(reset, &QAbstractButton::clicked, &impl_->window, []() { report("reset_shortcuts", ""); });
+    }
     if (auto *combo = impl_->window.findChild<QComboBox *>("contextCombo")) {
         QObject::connect(combo, &QComboBox::textActivated, &impl_->window, [](const QString &choice) {
             report("context", choice.toStdString());

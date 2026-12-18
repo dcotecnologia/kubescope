@@ -184,6 +184,9 @@ fn connect_overview(
     let settings = Rc::clone(settings);
     let themes = Rc::clone(themes);
     kubescope_ui::inbox::on_event(move |window, kind, argument| match kind {
+        "reset_shortcuts" => {
+            settings_page::show_shortcuts(window, &settings_page::default_shortcuts())
+        }
         "save" => {
             let result = settings_page::save(window, &mut settings.borrow_mut(), &contexts);
             apply_look(window, &mut themes.borrow_mut(), &settings.borrow());

@@ -1009,6 +1009,11 @@ impl Settings {
             .unwrap_or_default()
     }
 
+    /// The shortcuts, with the default of every one that was not set.
+    pub fn shortcuts_or_defaults(&self) -> Map<String, Value> {
+        shortcuts::clean(self.data.get("shortcuts"))
+    }
+
     pub fn set_shortcuts(&mut self, value: &Map<String, Value>) {
         let kept = shortcuts::clean(Some(&Value::Object(value.clone())));
         self.set("shortcuts", kept);

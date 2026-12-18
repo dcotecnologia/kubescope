@@ -5,6 +5,8 @@
 
 use crate::ClusterError;
 use crate::settings::{Settings, TEXT_SIZES, TRAY_ICONS, default_context_name};
+use crate::shortcuts;
+use serde_json::{Map, Value};
 
 /// The widget that holds the page.
 const HOST: &str = "settingsHost/";
@@ -166,6 +168,69 @@ pub fn load(
         &settings.timezone(),
     );
     load_clusters(form, settings, &options.contexts);
+    show_shortcuts(form, &settings.shortcuts_or_defaults());
+}
+
+const SHORTCUT_LABELS: [&str; 14] = [
+    "Refresh",
+    "Refresh (second shortcut)",
+    "Go to the cluster overview",
+    "Go to Pods",
+    "Go to Deployments",
+    "Go to Services",
+    "Go to Settings",
+    "Filter the list",
+    "Switch cluster",
+    "Show the shortcuts",
+    "Open the details of the row",
+    "Open the details of the row (second shortcut)",
+    "Edit the row",
+    "Delete the row",
+];
+
+const FIXED_LABELS: [&str; 3] = [
+    "Find in a text, like the details or the logs",
+    "Close the panel or the search of a text",
+    "Send a message to the assistant (Shift+Enter: new line)",
+];
+
+/// The defaults of every shortcut of the app, as the reset button puts them back.
+pub fn default_shortcuts() -> Map<String, Value> {
+    shortcuts::clean(None)
+}
+
+/// Fills the table of shortcuts: the ones that can change, then the fixed ones.
+pub fn show_shortcuts(form: &dyn Form, keys: &Map<String, Value>) {
+    let mut cells = Vec::new();
+    for ((action, _), label) in shortcuts::DEFAULTS.iter().zip(SHORTCUT_LABELS) {
+        cells.push(label.to_string());
+        cells.push(
+            keys.get(*action)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+        );
+    }
+    for ((_, key), label) in shortcuts::FIXED.iter().zip(FIXED_LABELS) {
+        cells.push(label.to_string());
+        cells.push((*key).to_string());
+    }
+    form.set_table(&name("shortcutsTable"), &cells, 2, -1, 1);
+}
+
+/// The keys in the table; an error text when two actions share one.
+fn shortcuts_of_form(form: &dyn Form, settings: &Settings) -> Result<Map<String, Value>, String> {
+    let table = name("shortcutsTable");
+    let mut chosen = settings.shortcuts_or_defaults();
+    for (row, (action, _)) in shortcuts::DEFAULTS.iter().enumerate() {
+        let row = i32::try_from(row).unwrap_or(i32::MAX);
+        let key = form.table_cell(&table, row, 1).trim().to_string();
+        chosen.insert((*action).to_string(), Value::String(key));
+    }
+    match shortcuts::duplicate(&chosen) {
+        Some(key) => Err(format!("{key} is used by two shortcuts.")),
+        None => Ok(chosen),
+    }
 }
 
 /// The columns of the table of contexts: name, alias, default namespace, connected.
@@ -246,6 +311,12 @@ pub fn save(
     settings: &mut Settings,
     contexts: &[String],
 ) -> Result<(), ClusterError> {
+    // two actions on one key are refused before anything changes
+    let keys = if form.table_rows(&name("shortcutsTable")) > 0 {
+        Some(shortcuts_of_form(form, settings).map_err(ClusterError::Invalid)?)
+    } else {
+        None
+    };
     let checked = |widget: &str| form.is_checked(&name(widget));
     if let Some(value) = checked("rememberCheck") {
         settings.set_remember_last_context(value);
@@ -293,6 +364,9 @@ pub fn save(
         settings.set_timezone(&zone);
     }
     save_clusters(form, settings, contexts);
+    if let Some(keys) = keys {
+        settings.set_shortcuts(&keys);
+    }
     settings.save()
 }
 
@@ -481,6 +555,47 @@ mod tests {
             .remove(&("settingsHost/loginTable".to_string(), 1, 0));
         save(&form, &mut settings, &[]).unwrap();
         assert!(settings.sign_in_commands().is_empty());
+    }
+
+    #[test]
+    fn two_actions_on_one_key_are_refused_and_nothing_changes() {
+        let (_folder, mut settings) = settings();
+        let form = Fake::default();
+        load(&form, &settings, &options(), &|text| text.to_string());
+        form.set_checked("settingsHost/debugCheck", true);
+        form.cells.borrow_mut().insert(
+            ("settingsHost/shortcutsTable".into(), 1, 1),
+            "Ctrl+R".into(),
+        );
+        let refused = save(&form, &mut settings, &[]).unwrap_err();
+        assert_eq!(refused.to_string(), "Ctrl+R is used by two shortcuts.");
+        assert!(!settings.debug_logging());
+    }
+
+    #[test]
+    fn the_shortcuts_load_with_their_defaults_and_save_back() {
+        let (_folder, mut settings) = settings();
+        let form = Fake::default();
+        load(&form, &settings, &options(), &|text| text.to_string());
+        assert_eq!(
+            form.table_cell("settingsHost/shortcutsTable", 0, 1),
+            "Ctrl+R"
+        );
+        assert_eq!(
+            form.table_cell("settingsHost/shortcutsTable", 14, 1),
+            "Ctrl+F"
+        );
+        form.cells.borrow_mut().insert(
+            ("settingsHost/shortcutsTable".into(), 3, 1),
+            "Ctrl+Alt+P".into(),
+        );
+        save(&form, &mut settings, &[]).unwrap();
+        assert_eq!(settings.shortcuts_or_defaults()["pods"], "Ctrl+Alt+P");
+        show_shortcuts(&form, &default_shortcuts());
+        assert_eq!(
+            form.table_cell("settingsHost/shortcutsTable", 3, 1),
+            "Ctrl+P"
+        );
     }
 
     #[test]
