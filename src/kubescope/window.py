@@ -295,10 +295,12 @@ from kubescope.writes import (
     for_each,
     forward_commands,
     forward_run,
+    may_reveal_secret,
     node_shell_arguments,
     node_shell_commands,
     replace_resource,
     restart_deployment,
+    reveal_secret,
     scale_deployment,
     service_ports,
     shell_commands,
@@ -7853,6 +7855,9 @@ class WorkloadWindow(QMainWindow):
         live CPU and memory."""
         tab = DetailTab(title, document, live_usage=pod is not None)
         tab.link_clicked.connect(self._open_resource)
+        tab.reveal_requested.connect(lambda: self._reveal_secret(tab))
+        if self.settings.write_mode and document.get("kind") == "Secret":
+            self._offer_reveal(tab)
         if pod is not None:
             timer = QTimer(tab)
             timer.setInterval(USAGE_REFRESH_MS)
@@ -7861,6 +7866,52 @@ class WorkloadWindow(QMainWindow):
         self._add_viewer_tab(tab, title)
         if pod is not None:
             self._refresh_usage(tab, pod, True)
+
+    def _offer_reveal(self, tab: DetailTab) -> None:
+        """Show the button of the values only when the write mode is on and the
+        cluster lets the person read this Secret."""
+        metadata = tab.document.get("metadata") or {}
+        context = self._viewer_contexts.get(tab) or self._context()
+        name = str(metadata.get("name") or "")
+        if not context or not name:
+            return
+        self._run_action(
+            may_reveal_secret,
+            lambda allowed: tab.allow_reveal(
+                bool(allowed) and self.settings.write_mode and not tab.closed
+            ),
+            context,
+            str(metadata.get("namespace") or ""),
+            name,
+            on_error=lambda _message: None,  # no answer: the button stays out
+            quiet=True,
+        )
+
+    def _reveal_secret(self, tab: DetailTab) -> None:
+        """Read the values of the Secret in a tab and show them there, after
+        the person confirms; only in the write mode."""
+        metadata = tab.document.get("metadata") or {}
+        name = str(metadata.get("name") or "")
+        namespace = str(metadata.get("namespace") or "")
+        context = self._viewer_contexts.get(tab) or self._context()
+        if not self.settings.write_mode or not name or not context:
+            return
+        if not self._confirm(
+            self.tr("Show values"),
+            self.tr(
+                "Show the values of the Secret {name}? They are read from the "
+                "cluster and stay on this tab only."
+            ).format(name=name),
+            self.tr("Show"),
+        ):
+            return
+        self._run_action(
+            reveal_secret,
+            lambda values: None if tab.closed else tab.set_secret_values(values),
+            context,
+            namespace,
+            name,
+        )
 
     def _refresh_usage(self, tab: DetailTab, pod: PodInfo, force: bool = False) -> None:
         """Take a usage sample quietly; skipped while the tab is not on

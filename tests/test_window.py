@@ -13,7 +13,7 @@ from kubescope import window as window_module
 from kubescope.utils import log_view
 from kubescope.views import motion
 from kubescope.views.container_states import LINK_ROLE
-from kubescope.views.detail_tab import DetailTab
+from kubescope.views.detail_tab import CollapsibleSection, DetailTab, linked_secrets
 from kubescope.views.log_tab import LogTab
 from kubescope.views.theme_preview import ThemePreview
 from tests.qt import cell, present, tab_at
@@ -1243,6 +1243,124 @@ def test_the_log_can_be_selected_by_mouse_and_keyboard(monkeypatch) -> None:
 def test_the_log_source_select_is_the_select_of_the_app() -> None:
     pod = PodInfo("default", "api-2", "Running", 1, 1, "1d", ("app",), 3)
     assert LogTab("prod", pod, "app").source_combo.property("variant") == "filter"
+
+
+def test_detail_sections_start_closed_except_the_first_and_slide_open():
+    tab = DetailTab(
+        "Pod / web",
+        {
+            "kind": "Pod",
+            "metadata": {"name": "web", "namespace": "default"},
+            "spec": {"nodeName": "n1"},
+            "status": {"phase": "Running"},
+        },
+    )
+    sections = tab.findChildren(CollapsibleSection)
+    assert len(sections) >= 2
+    assert [s.is_open() for s in sections] == [True] + [False] * (len(sections) - 1)
+    closed = sections[1]
+    assert closed.body.isHidden()
+    closed.toggle()
+    assert closed.is_open() and not closed.body.isHidden()
+    closed.toggle()
+    assert not closed.is_open()
+
+
+def test_secret_values_show_and_hide_in_the_tab_and_need_the_write_mode():
+    secret = {
+        "kind": "Secret",
+        "metadata": {"name": "db", "namespace": "ops"},
+        "data": {"user": "<redacted>"},
+    }
+    read_only = DetailTab("Secret: db", secret)
+    assert read_only.reveal_button.isHidden()  # no write mode, no button
+
+    waiting = DetailTab("Secret: db", secret)
+    waiting.allow_reveal(True)  # the cluster said the person may read it
+    assert waiting.reveal_button.isVisibleTo(waiting)
+    waiting.allow_reveal(False)
+    assert waiting.reveal_button.isHidden()
+    other = DetailTab("Pod: p", {"kind": "Pod"})
+    other.allow_reveal(True)
+    assert other.reveal_button.isHidden()  # only a Secret has the button
+
+    tab = DetailTab("Secret: db", secret, can_reveal=True)
+    assert not tab.reveal_button.isHidden() or tab.reveal_button.isVisibleTo(tab)
+    requested = []
+    tab.reveal_requested.connect(lambda: requested.append(1))
+    tab.reveal_button.click()
+    assert requested == [1] and not tab.values_shown
+    data = next(s for s in tab.findChildren(CollapsibleSection) if "Data" in s.title)
+    assert not data.is_open()
+    tab.set_secret_values({"user": "admin"})
+    assert tab.values_shown
+    shown = next(s for s in tab.findChildren(CollapsibleSection) if "Data" in s.title)
+    assert shown.is_open()  # asking for the values opens the section that has them
+    assert "admin" in tab.json_text
+    tab.reveal_button.click()  # hides again, no new read
+    assert not tab.values_shown
+    assert "admin" not in tab.json_text
+    assert requested == [1]
+
+
+def test_detail_tab_lists_the_secrets_a_workload_uses_as_links():
+    deployment = {
+        "kind": "Deployment",
+        "metadata": {"name": "api", "namespace": "ops"},
+        "spec": {
+            "template": {
+                "spec": {
+                    "imagePullSecrets": [{"name": "registry"}],
+                    "volumes": [{"name": "v", "secret": {"secretName": "tls"}}],
+                    "containers": [
+                        {
+                            "name": "app",
+                            "env": [
+                                {
+                                    "name": "A",
+                                    "valueFrom": {"secretKeyRef": {"name": "db"}},
+                                }
+                            ],
+                            "envFrom": [{"secretRef": {"name": "db"}}],
+                        }
+                    ],
+                }
+            }
+        },
+    }
+    assert linked_secrets(deployment) == ["db", "registry", "tls"]
+    assert linked_secrets({"kind": "Secret", "spec": deployment["spec"]}) == []
+    assert linked_secrets({"kind": "Pod", "spec": {"containers": []}}) == []
+    tab = DetailTab("Deployment: api", deployment)
+    sections = tab.findChildren(CollapsibleSection)
+    assert any("Secrets" in section.header.text() for section in sections)
+    plain = DetailTab("Pod: p", {"kind": "Pod", "spec": {"containers": []}})
+    assert not any(
+        "Secrets" in s.header.text() for s in plain.findChildren(CollapsibleSection)
+    )
+
+
+def test_a_section_slides_open_and_closed(monkeypatch):
+    monkeypatch.setattr(motion, "ENABLED", True)
+    holder = QWidget()
+    section = CollapsibleSection("Spec", holder, expanded=False)
+    section.toggle()  # opens with a slide
+    assert section.is_open() and section._slide.endValue() >= 1
+    section._slid()
+    assert holder.maximumHeight() > 0 and not holder.isHidden()
+    section.toggle()  # closes with a slide
+    assert not section.is_open() and section._slide.endValue() == 0
+    section._slid()
+    assert holder.isHidden()
+
+
+def test_secret_values_follow_the_raw_view_and_an_empty_document_has_no_secrets():
+    secret = {"kind": "Secret", "metadata": {"name": "db"}, "data": {"a": "<redacted>"}}
+    tab = DetailTab("Secret: db", secret, can_reveal=True)
+    tab.show_page(1)
+    tab.set_secret_values({"a": "x"})
+    assert '"a": "x"' in tab.editor.toPlainText()  # the raw view is filled again
+    assert not DetailTab("Nothing", {}).findChildren(CollapsibleSection)
 
 
 def test_theme_preview_paints_nothing_before_it_has_a_theme():
