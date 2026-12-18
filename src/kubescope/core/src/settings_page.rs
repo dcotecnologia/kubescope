@@ -27,6 +27,7 @@ pub trait Form {
         read_only: i32,
     ) -> bool;
     fn table_cell(&self, name: &str, row: i32, column: i32) -> String;
+    fn table_rows(&self, name: &str) -> i32;
     fn set_list(&self, name: &str, items: &[String]) -> bool;
     fn list_items(&self, name: &str) -> Vec<String>;
     fn set_visible(&self, name: &str, visible: bool) -> bool;
@@ -62,6 +63,12 @@ impl Form for kubescope_ui::MainWindow {
 
     fn table_cell(&self, name: &str, row: i32, column: i32) -> String {
         kubescope_ui::MainWindow::table_cell(self, name, row, column)
+    }
+
+    fn table_rows(&self, name: &str) -> i32 {
+        kubescope_ui::MainWindow::table_rows(self, name)
+            .and_then(|rows| i32::try_from(rows).ok())
+            .unwrap_or(0)
     }
 
     fn set_list(&self, name: &str, items: &[String]) -> bool {
@@ -181,6 +188,14 @@ fn load_clusters(form: &dyn Form, settings: &Settings, contexts: &[String]) {
     }
     form.set_table(&name("contextsTable"), &cells, CONTEXT_COLUMNS, 3, 1);
     let files = settings.kubeconfig_files();
+    let commands: Vec<String> = settings
+        .sign_in_commands()
+        .into_iter()
+        .flat_map(|(program, command)| [program, command])
+        .collect();
+    form.set_table(&name("loginTable"), &commands, 2, -1, 0);
+    form.set_visible(&name("loginTable"), !commands.is_empty());
+    form.set_visible(&name("loginRemoveButton"), !commands.is_empty());
     form.set_list(&name("kubeconfigList"), &files);
     form.set_visible(&name("kubeconfigList"), !files.is_empty());
     form.set_visible(&name("kubeconfigRemoveButton"), !files.is_empty());
@@ -213,6 +228,15 @@ fn save_clusters(form: &dyn Form, settings: &mut Settings, contexts: &[String]) 
     settings.set_context_aliases(&aliases);
     settings.set_default_namespaces(&namespaces);
     settings.set_disabled_contexts(&disabled);
+    let mut commands = std::collections::BTreeMap::new();
+    for row in 0..form.table_rows(&name("loginTable")) {
+        let program = form.table_cell(&name("loginTable"), row, 0);
+        let command = form.table_cell(&name("loginTable"), row, 1);
+        if !program.trim().is_empty() && !command.trim().is_empty() {
+            commands.insert(program.trim().to_string(), command.trim().to_string());
+        }
+    }
+    settings.set_sign_in_commands(&commands);
     settings.set_kubeconfig_files(&form.list_items(&name("kubeconfigList")));
 }
 
@@ -293,7 +317,7 @@ mod tests {
     struct Fake {
         checks: RefCell<BTreeMap<String, bool>>,
         combos: RefCell<BTreeMap<String, String>>,
-        cells: RefCell<BTreeMap<(i32, i32), String>>,
+        cells: RefCell<BTreeMap<(String, i32, i32), String>>,
         lists: RefCell<Vec<String>>,
     }
 
@@ -318,21 +342,31 @@ mod tests {
         fn combo_value(&self, name: &str) -> String {
             self.combos.borrow().get(name).cloned().unwrap_or_default()
         }
-        fn set_table(&self, _: &str, cells: &[String], columns: i32, _: i32, _: i32) -> bool {
+        fn set_table(&self, table: &str, cells: &[String], columns: i32, _: i32, _: i32) -> bool {
             for (index, cell) in cells.iter().enumerate() {
                 let index = i32::try_from(index).unwrap();
-                self.cells
-                    .borrow_mut()
-                    .insert((index / columns, index % columns), cell.clone());
+                self.cells.borrow_mut().insert(
+                    (table.into(), index / columns, index % columns),
+                    cell.clone(),
+                );
             }
             true
         }
-        fn table_cell(&self, _: &str, row: i32, column: i32) -> String {
+        fn table_cell(&self, table: &str, row: i32, column: i32) -> String {
             self.cells
                 .borrow()
-                .get(&(row, column))
+                .get(&(table.to_string(), row, column))
                 .cloned()
                 .unwrap_or_default()
+        }
+        fn table_rows(&self, table: &str) -> i32 {
+            self.cells
+                .borrow()
+                .keys()
+                .filter(|(name, _, _)| name == table)
+                .map(|(_, row, _)| row + 1)
+                .max()
+                .unwrap_or(0)
         }
         fn set_list(&self, _: &str, items: &[String]) -> bool {
             *self.lists.borrow_mut() = items.to_vec();
@@ -403,11 +437,18 @@ mod tests {
         let contexts = options().contexts;
         let form = Fake::default();
         load(&form, &settings, &options(), &|text| text.to_string());
-        assert_eq!(form.table_cell("", 0, 1), "shop");
-        assert_eq!(form.table_cell("", 0, 3), "1");
-        form.cells.borrow_mut().insert((0, 1), "Shop prod".into());
-        form.cells.borrow_mut().insert((1, 2), "dev".into());
-        form.cells.borrow_mut().insert((1, 3), "0".into());
+        assert_eq!(form.table_cell("settingsHost/contextsTable", 0, 1), "shop");
+        assert_eq!(form.table_cell("settingsHost/contextsTable", 0, 3), "1");
+        form.cells.borrow_mut().insert(
+            ("settingsHost/contextsTable".into(), 0, 1),
+            "Shop prod".into(),
+        );
+        form.cells
+            .borrow_mut()
+            .insert(("settingsHost/contextsTable".into(), 1, 2), "dev".into());
+        form.cells
+            .borrow_mut()
+            .insert(("settingsHost/contextsTable".into(), 1, 3), "0".into());
         save(&form, &mut settings, &contexts).unwrap();
         let mut again = Settings::at(&folder.path().join("settings.json"));
         again.load();
@@ -415,6 +456,31 @@ mod tests {
         assert_eq!(again.default_namespace("kind"), "dev");
         assert!(again.disabled_contexts().contains("kind"));
         assert!(!again.context_aliases().contains_key("kind"));
+        assert!(again.sign_in_commands().is_empty());
+    }
+
+    #[test]
+    fn the_sign_in_commands_come_and_go_with_the_table() {
+        let (_folder, mut settings) = settings();
+        settings.set_sign_in_commands(&[("aws".to_string(), "aws sso login".to_string())].into());
+        let form = Fake::default();
+        load(&form, &settings, &options(), &|text| text.to_string());
+        assert_eq!(
+            form.table_cell("settingsHost/loginTable", 0, 1),
+            "aws sso login"
+        );
+        form.set_table(
+            "settingsHost/loginTable",
+            &["az".into(), " ".into()],
+            2,
+            -1,
+            0,
+        );
+        form.cells
+            .borrow_mut()
+            .remove(&("settingsHost/loginTable".to_string(), 1, 0));
+        save(&form, &mut settings, &[]).unwrap();
+        assert!(settings.sign_in_commands().is_empty());
     }
 
     #[test]

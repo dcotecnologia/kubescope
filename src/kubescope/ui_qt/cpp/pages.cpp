@@ -1,6 +1,7 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QFileDialog>
 #include <QDialog>
 #include <QMainWindow>
 #include <QWidget>
@@ -114,6 +115,7 @@ struct MainWindow::Impl {
         form.sidebarNavLayout->addStretch(1);
         fill_pages();
         wire_banner();
+        wire_settings();
         // the entries take the width of the menu, and a long name is cut, as in the old window
         for (auto *entry : form.sidebarNav->findChildren<QAbstractButton *>()) {
             QSizePolicy policy = entry->sizePolicy();
@@ -139,6 +141,49 @@ struct MainWindow::Impl {
     }
 
     /// The red banner: Details opens the original text, Dismiss closes it, Retry asks Rust.
+    /// The lists of the Settings page that grow and shrink with their buttons.
+    void wire_settings() {
+        auto show_lists = [this]() {
+            const bool files = settings.kubeconfigList->count() > 0;
+            settings.kubeconfigList->setVisible(files);
+            settings.kubeconfigRemoveButton->setVisible(files);
+            const bool commands = settings.loginTable->rowCount() > 0;
+            settings.loginTable->setVisible(commands);
+            settings.loginRemoveButton->setVisible(commands);
+        };
+        QObject::connect(settings.kubeconfigAddButton, &QPushButton::clicked, &window, [this, show_lists]() {
+            const QString path = QFileDialog::getOpenFileName(&window, "Kubeconfig");
+            if (!path.isEmpty()) {
+                settings.kubeconfigList->addItem(path);
+                show_lists();
+            }
+        });
+        QObject::connect(settings.kubeconfigRemoveButton, &QPushButton::clicked, &window, [this, show_lists]() {
+            qDeleteAll(settings.kubeconfigList->selectedItems());
+            show_lists();
+        });
+        QObject::connect(settings.loginAddButton, &QPushButton::clicked, &window, [this, show_lists]() {
+            const int row = settings.loginTable->rowCount();
+            settings.loginTable->insertRow(row);
+            settings.loginTable->setItem(row, 0, new QTableWidgetItem());
+            settings.loginTable->setItem(row, 1, new QTableWidgetItem());
+            show_lists();
+            settings.loginTable->editItem(settings.loginTable->item(row, 0));
+        });
+        QObject::connect(settings.loginRemoveButton, &QPushButton::clicked, &window, [this, show_lists]() {
+            const auto selected = settings.loginTable->selectionModel()->selectedRows();
+            QList<int> rows;
+            for (const auto &index : selected) {
+                rows.append(index.row());
+            }
+            std::sort(rows.begin(), rows.end(), std::greater<int>());
+            for (int row : rows) {
+                settings.loginTable->removeRow(row);
+            }
+            show_lists();
+        });
+    }
+
     void wire_banner() {
         QObject::connect(form.permissionDetails, &QPushButton::clicked, &window, [this]() {
             const bool open = form.permissionDetailsText->isHidden();
