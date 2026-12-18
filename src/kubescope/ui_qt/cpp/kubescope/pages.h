@@ -34,6 +34,8 @@ public:
     bool click(rust::Str button) const;
     /// The place of a widget in the window as `x,y,width,height`; empty when there is none.
     rust::String geometry(rust::Str name) const;
+    /// Whether a widget (by object name) is not hidden: -1 when there is none.
+    int visible(rust::Str name) const;
     /// The page the stack shows.
     int current_page() const;
     /// Shows the window and runs the application until it closes; with a file name in

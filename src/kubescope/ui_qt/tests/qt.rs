@@ -78,13 +78,32 @@ fn the_menu_entries_sit_at_the_top_of_the_side_menu() {
     assert!(overview[1] < section[1] + 80, "Cluster is under the title");
 }
 
+fn every_page_of_the_stack_holds_its_form() {
+    let window = MainWindow::new();
+    // names that only the forms of the pages have
+    for name in ["nodesCard", "overviewContent", "forwardsTable", "podsBar"] {
+        assert!(window.geometry(name).is_some(), "{name}");
+    }
+}
+
+fn the_refresh_button_follows_the_page() {
+    let window = MainWindow::new();
+    window.wire_navigation();
+    assert_eq!(window.is_visible("overviewRefreshButton"), Some(true));
+    assert!(window.click("navPods"));
+    assert_eq!(window.is_visible("refreshButton"), Some(true));
+    assert_eq!(window.is_visible("overviewRefreshButton"), Some(false));
+    assert!(window.click("navWorkloadsOverview"));
+    assert_eq!(window.is_visible("workloadsRefreshButton"), Some(true));
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 7] = [
+    let tests: [(&str, fn()); 9] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -108,6 +127,14 @@ fn main() {
         (
             "the_menu_entries_sit_at_the_top_of_the_side_menu",
             the_menu_entries_sit_at_the_top_of_the_side_menu,
+        ),
+        (
+            "every_page_of_the_stack_holds_its_form",
+            every_page_of_the_stack_holds_its_form,
+        ),
+        (
+            "the_refresh_button_follows_the_page",
+            the_refresh_button_follows_the_page,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

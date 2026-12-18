@@ -24,6 +24,7 @@ mod ffi {
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn set_sections(self: &MainWindow, buttons: &Vec<String>, frames: &Vec<String>) -> i32;
         fn current_page(self: &MainWindow) -> i32;
+        fn visible(self: &MainWindow, name: &str) -> i32;
         fn geometry(self: &MainWindow, name: &str) -> String;
         fn click(self: &MainWindow, button: &str) -> bool;
         fn run(self: &MainWindow, picture: &str) -> i32;
@@ -106,6 +107,14 @@ impl MainWindow {
             .filter_map(|part| part.parse().ok())
             .collect();
         <[i32; 4]>::try_from(numbers).ok()
+    }
+
+    /// Whether a widget (by object name) is not hidden; None when there is no such widget.
+    pub fn is_visible(&self, name: &str) -> Option<bool> {
+        match self.0.visible(name) {
+            -1 => None,
+            shown => Some(shown == 1),
+        }
     }
 
     /// The page of the stack that shows.

@@ -15,6 +15,9 @@
 #include "kubescope/pages.h"
 #include "kubescope/icons.h"
 #include <QAbstractButton>
+#include <QFrame>
+#include <QScrollArea>
+#include <QVBoxLayout>
 
 #include "kubescope/pages.h"
 #include "kubescope/views/widgets.h"
@@ -68,10 +71,46 @@ QString text(rust::Str value) { return QString::fromUtf8(value.data(), static_ca
 struct MainWindow::Impl {
     QMainWindow window;
     Ui_MainWindow form;
+    Ui_OverviewPage overview;
+    Ui_WorkloadsOverviewPage workloads;
+    Ui_ForwardsPage forwards;
+    Ui_ViewerPage viewer;
+    Ui_SettingsPage settings;
     Impl() {
         form.setupUi(&window);
         // what is left of the side menu goes below the entries, not between them
         form.sidebarNavLayout->addStretch(1);
+        fill_pages();
+        // the first screen is the overview, which has its own refresh button
+        form.navNodeGroups->setVisible(false);  // only EKS contexts have Node Groups
+        show_refresh_button(0);
+    }
+
+    /// Puts each form in the page of the stack that holds it.
+    void fill_pages() {
+        auto *content = new QWidget;  // the cards can be taller than the window
+        content->setObjectName("overviewContent");
+        overview.setupUi(content);
+        auto *scroll = new QScrollArea;
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->viewport()->setAutoFillBackground(false);
+        content->setAutoFillBackground(false);
+        scroll->setWidget(content);
+        auto *layout = new QVBoxLayout(form.overviewHost);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(scroll);
+        workloads.setupUi(form.workloadsOverviewHost);
+        forwards.setupUi(form.forwardsHost);
+        viewer.setupUi(form.viewerHost);
+        settings.setupUi(form.settingsHost);
+    }
+
+    /// Each page shows its own refresh button next to its title.
+    void show_refresh_button(int page) {
+        form.overviewRefreshButton->setVisible(page == 0);
+        form.refreshButton->setVisible(page == 1);
+        form.workloadsRefreshButton->setVisible(page == 4);
     }
 };
 
@@ -112,6 +151,7 @@ int MainWindow::set_navigation(const rust::Vec<rust::String> &buttons, const rus
         button->setCheckable(true);
         QObject::connect(button, &QAbstractButton::clicked, &impl_->window, [this, all, button, page]() {
             impl_->form.pages->setCurrentIndex(page);
+            impl_->show_refresh_button(page);
             for (auto *other : all) {
                 other->setChecked(other == button);
             }
@@ -152,6 +192,11 @@ rust::String MainWindow::geometry(rust::Str name) const {
     }
     const QRect rect(target->mapTo(&impl_->window, QPoint(0, 0)), target->size());
     return rust::String(QString("%1,%2,%3,%4").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height()).toStdString());
+}
+
+int MainWindow::visible(rust::Str name) const {
+    auto *target = impl_->window.findChild<QWidget *>(text(name));
+    return target == nullptr ? -1 : static_cast<int>(!target->isHidden());
 }
 
 int MainWindow::current_page() const { return impl_->form.pages->currentIndex(); }
