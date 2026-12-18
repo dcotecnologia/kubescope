@@ -123,6 +123,38 @@ QIcon chrome_icon(const QString &shape, const QColor &color) {
     constexpr int scale = 3;
     const bool control = shape == "minimize" || shape == "maximize" || shape == "restore" || shape == "close";
     const bool sidebar = shape.startsWith("sidebar-");
+    if (shape.startsWith("update-")) {  // the footer icon of the update check
+        const QString state = shape.mid(7);
+        if (state == "idle") {
+            return nav_icon("reload", color, color);
+        }
+        QPixmap pixmap(18 * 3, 18 * 3);
+        pixmap.fill(Qt::transparent);
+        QPainter u(&pixmap);
+        u.setRenderHint(QPainter::Antialiasing);
+        u.scale(3, 3);
+        QPen pen(color, 1.6);
+        pen.setCapStyle(Qt::RoundCap);
+        pen.setJoinStyle(Qt::RoundJoin);
+        u.setPen(pen);
+        u.setBrush(Qt::NoBrush);
+        u.drawEllipse(QPointF(9, 9), 6.5, 6.5);
+        if (state == "current") {
+            u.drawPolyline(QPolygonF({QPointF(5.9, 9.2), QPointF(8, 11.3), QPointF(12.1, 6.9)}));
+        } else if (state == "failed") {
+            u.drawLine(QPointF(9, 5.6), QPointF(9, 9.8));
+            u.drawPoint(QPointF(9, 12.3));
+        } else {  // available
+            u.drawLine(QPointF(9, 12.2), QPointF(9, 6));
+            u.drawPolyline(QPolygonF({QPointF(6.2, 8.6), QPointF(9, 5.8), QPointF(11.8, 8.6)}));
+        }
+        u.end();
+        pixmap.setDevicePixelRatio(3);
+        QIcon icon;
+        icon.addPixmap(pixmap, QIcon::Normal);
+        icon.addPixmap(pixmap, QIcon::Active);
+        return icon;
+    }
     if (shape != "gear" && !control && !sidebar) {
         return QIcon();
     }

@@ -145,6 +145,9 @@ fn the_top_bar_and_the_menu_have_their_pieces() {
     window.set_health("ok", "The cluster answers");
     window.set_chevron_color("#6b7380");
     assert!(window.set_visible("noContextsBanner", false));
+    window.set_access("Read-only", "#2f9e5b", false, "Resources in read-only mode");
+    assert!(window.set_icon("updateButton", "update-current", "#6b7380", "#6b7380"));
+    assert!(window.set_icon("updateButton", "update-available", "#3220a0", "#3220a0"));
     assert!(!window.set_picture("topLogo", "/nonexistent.png", 0));
     window.wire_navigation();
     // the menu starts open: the entries under Workloads show until the person folds them

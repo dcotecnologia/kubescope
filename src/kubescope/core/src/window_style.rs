@@ -45,6 +45,30 @@ pub fn stylesheet(themes: &Themes, template: &str, text_size: i64, icons: Icons)
     sheet + &DIVIDER_STYLE.replace("DIVIDER_ICON", &divider)
 }
 
+/// The badge in the footer: the name of the access, its color, whether the padlock is open
+/// and the tip. Read-only is green; the write mode takes the warm color of the theme.
+pub fn access_badge(
+    themes: &Themes,
+    write_mode: bool,
+    translate: &dyn Fn(&str) -> String,
+) -> (String, String, bool, String) {
+    if write_mode {
+        (
+            translate("Write mode"),
+            themes.themed("#985415", false),
+            true,
+            translate("WRITE MODE: Actions that change the cluster are on"),
+        )
+    } else {
+        (
+            translate("Read-only"),
+            "#2f9e5b".to_string(),
+            false,
+            translate("SECURE ACCESS: Resources in read-only mode"),
+        )
+    }
+}
+
 /// How the window gives a button an icon: the button, the shape, the resting color and the
 /// checked color; it says whether the button exists.
 pub type SetIcon<'a> = &'a dyn Fn(&str, &str, &str, &str) -> bool;
@@ -78,6 +102,9 @@ pub fn set_icons(themes: &Themes, set: SetIcon) {
     }
     let sidebar = themes.themed("#4f5966", true);
     set("sidebarToggleButton", "sidebar-shown", &sidebar, &sidebar);
+    // the update check has not run: the muted reload arrow
+    let muted_text = themes.themed("#6b7380", true);
+    set("updateButton", "update-idle", &muted_text, &muted_text);
     let on_accent = themes.themed("#ffffff", true);
     for button in [
         "workloadsRefreshButton",
@@ -144,7 +171,22 @@ mod tests {
         assert!(given.contains(&("navEvents".to_string(), "events".to_string())));
         assert!(given.contains(&("refreshButton".to_string(), "reload".to_string())));
         assert!(given.contains(&("podsButton".to_string(), "pods".to_string())));
-        assert_eq!(given.len(), 18);
+        assert_eq!(given.len(), 19);
+    }
+
+    #[test]
+    fn the_badge_follows_the_write_mode() {
+        let themes = themes();
+        let same = |text: &str| text.to_string();
+        let (text, tone, unlocked, _) = access_badge(&themes, false, &same);
+        assert_eq!(
+            (text.as_str(), tone.as_str(), unlocked),
+            ("Read-only", "#2f9e5b", false)
+        );
+        let (text, _, unlocked, tip) = access_badge(&themes, true, &same);
+        assert_eq!(text, "Write mode");
+        assert!(unlocked);
+        assert!(tip.starts_with("WRITE MODE"));
     }
 
     #[test]

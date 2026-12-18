@@ -4,6 +4,8 @@
 
 #include <QColor>
 #include <QString>
+#include <QFrame>
+#include <QLabel>
 #include <QWidget>
 
 /// A thin bar split into healthy, warning and failing parts of a total; what is left over
@@ -62,3 +64,23 @@ private:
     bool open_ = true;
     QColor color_{0x6b, 0x73, 0x80};
 };
+
+/// The badge in the footer that says what access the app has to the clusters: a padlock,
+/// closed for read-only and open for the write mode, and the name of the access. It stays
+/// in the middle of what holds it.
+class AccessBadge : public QFrame {
+public:
+    explicit AccessBadge(QWidget *parent);
+    void show_access(const QString &text, const QColor &tone, bool unlocked, const QString &tip);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    void place();
+    QLabel *icon_;
+    QLabel *label_;
+};
+
+/// A small padlock of `size` pixels in a color, closed or open.
+QPixmap lock_pixmap(const QColor &color, bool unlocked, int size = 11, double ratio = 2.0);

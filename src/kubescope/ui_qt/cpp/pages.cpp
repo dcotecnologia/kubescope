@@ -98,6 +98,7 @@ struct MainWindow::Impl {
     Ui_ViewerPage viewer;
     Ui_SettingsPage settings;
     HealthDot *health = nullptr;
+    AccessBadge *access = nullptr;
     QMap<QString, NavChevron *> chevrons;  // the arrow of each button that folds a section
     Impl() {
         form.setupUi(&window);
@@ -111,6 +112,7 @@ struct MainWindow::Impl {
             policy.setHorizontalPolicy(QSizePolicy::Ignored);
             entry->setSizePolicy(policy);
         }
+        access = new AccessBadge(form.appFooter);
         health = new HealthDot(form.topBar);
         form.topLayout->insertWidget(form.topLayout->indexOf(form.contextCombo), health);
         health->setVisible(true);
@@ -382,6 +384,10 @@ bool MainWindow::set_visible(rust::Str name, bool visible) const {
     }
     target->setVisible(visible);
     return true;
+}
+
+void MainWindow::set_access(rust::Str label, rust::Str tone, bool unlocked, rust::Str tip) const {
+    impl_->access->show_access(text(label), QColor(text(tone)), unlocked, text(tip));
 }
 
 void MainWindow::set_health(rust::Str state, rust::Str tooltip) const {

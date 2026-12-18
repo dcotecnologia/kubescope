@@ -6,6 +6,7 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use kubescope_core::about::VERSION;
 use kubescope_core::ansi;
 use kubescope_core::app;
 use kubescope_core::cli::{Dispatch, Environment, run};
@@ -82,6 +83,13 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
         &resources().join("assets/icon.png").to_string_lossy(),
         0,
     );
+    let (text, tone, unlocked, tip) =
+        window_style::access_badge(&themes, settings.write_mode(), &|text| text.to_string());
+    window.set_access(&text, &tone, unlocked, &tip);
+    // the badge in the footer says it, so the note at the foot of the menu stays hidden
+    window.set_visible("sidebarNote", false);
+    window.set_visible("sidebarRule", false);
+    window.set_text("footerVersion", &format!("v{VERSION}"));
     connect_overview(&window, runtime, &themes);
     let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
     match window.run(&picture) {

@@ -42,6 +42,7 @@ mod ffi {
         fn set_picture(self: &MainWindow, name: &str, path: &str, width: i32) -> bool;
         fn set_visible(self: &MainWindow, name: &str, visible: bool) -> bool;
         fn set_health(self: &MainWindow, state: &str, tooltip: &str);
+        fn set_access(self: &MainWindow, text: &str, tone: &str, unlocked: bool, tip: &str);
         fn set_chevron_color(self: &MainWindow, color: &str);
         fn kubescope_ui_wake();
         fn kubescope_ui_process_events();
@@ -186,6 +187,11 @@ impl MainWindow {
     /// Sets the dot beside the context box: `unknown`, `ok`, `error` or `auth`.
     pub fn set_health(&self, state: &str, tooltip: &str) {
         self.0.set_health(state, tooltip);
+    }
+
+    /// The badge in the footer: the access, its color, whether the padlock is open, the tip.
+    pub fn set_access(&self, text: &str, tone: &str, unlocked: bool, tip: &str) {
+        self.0.set_access(text, tone, unlocked, tip);
     }
 
     /// The color of the arrows of the entries that fold a section.
