@@ -1,13 +1,19 @@
 //! The `kubescope-next` program: the command line, and the window once it has one.
 
+use std::cell::RefCell;
 use std::io::{BufRead, IsTerminal};
 use std::process::ExitCode;
+use std::rc::Rc;
+use std::sync::Arc;
 
 use kubescope_core::ansi;
 use kubescope_core::app;
 use kubescope_core::cli::{Dispatch, Environment, run};
 use kubescope_core::cli_cluster::{Io, Terminal};
+use kubescope_core::client::Clusters;
 use kubescope_core::crashreport;
+use kubescope_core::list_contexts;
+use kubescope_core::overview_page;
 use kubescope_core::settings::Settings;
 use kubescope_core::theme::Themes;
 use kubescope_core::updates::Github;
@@ -40,7 +46,7 @@ fn resources() -> std::path::PathBuf {
 
 /// Opens the window with the theme of the settings. `KUBESCOPE_PICTURE` names a file to
 /// draw the window to instead of running it (the tests and screenshots use it).
-fn open_window(io: &mut Io) -> ExitCode {
+fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
     let settings = Settings::open();
     let mut themes = match Themes::new(&resources().join("themes")) {
         Ok(themes) => themes,
@@ -69,11 +75,52 @@ fn open_window(io: &mut Io) -> ExitCode {
         window.set_icon(button, shape, off, on)
     });
     window.wire_navigation();
+    let window = Rc::new(window);
+    connect_overview(&window, runtime);
     let picture = std::env::var("KUBESCOPE_PICTURE").unwrap_or_default();
     match window.run(&picture) {
         0 => ExitCode::SUCCESS,
         _ => ExitCode::FAILURE,
     }
+}
+
+/// Shows the contexts of the kubeconfig and the overview of the one selected; the overview
+/// is asked again when the person picks another context or presses refresh.
+fn connect_overview(window: &Rc<kubescope_ui::MainWindow>, runtime: &tokio::runtime::Handle) {
+    kubescope_ui::inbox::install(window);
+    let clusters = Arc::new(Clusters::new());
+    let (contexts, current) = list_contexts().unwrap_or_default();
+    let selected = overview_page::show_contexts(window.as_ref(), &contexts, current.as_deref());
+    let selected = Rc::new(RefCell::new(selected));
+    let runtime = runtime.clone();
+    let load = {
+        let selected = Rc::clone(&selected);
+        move || {
+            let Some(context) = selected.borrow().clone() else {
+                return;
+            };
+            let clusters = Arc::clone(&clusters);
+            runtime.spawn(async move {
+                let result = clusters.cluster_overview(&context).await;
+                kubescope_ui::inbox::post(move |window| match result {
+                    Ok(overview) => {
+                        overview_page::show_overview(window, &overview, &|_, text| text.into());
+                    }
+                    Err(error) => overview_page::show_overview_error(window, &error.to_string()),
+                });
+            });
+        }
+    };
+    load();
+    kubescope_ui::inbox::on_event(move |_, kind, argument| {
+        match kind {
+            "context" => *selected.borrow_mut() = Some(argument.to_string()),
+            "refresh" if argument == "overviewRefreshButton" => {}
+            _ => return,
+        }
+        load();
+    });
+    window.watch_events();
 }
 
 fn main() -> ExitCode {
@@ -99,7 +146,7 @@ fn main() -> ExitCode {
     };
     match runtime.block_on(run(&arguments, &environment, &mut io, &Github)) {
         Dispatch::Done(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
-        Dispatch::Window => open_window(&mut io),
+        Dispatch::Window => open_window(&mut io, runtime.handle()),
         Dispatch::Extension(arguments) => {
             let _ = writeln!(
                 io.err,

@@ -23,6 +23,8 @@ void report(const std::string &kind, const std::string &argument) {
 }
 }  // namespace
 #include <QComboBox>
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QLabel>
 #include <QMetaObject>
 #include <QProgressBar>
@@ -132,6 +134,20 @@ namespace {
 QObject *wake_target = nullptr;  // the window that the posted work runs on
 }
 
+namespace {
+/// A widget by object name; `host/name` looks for the name only inside the widget `host`,
+/// because the forms of different pages reuse names such as `noticeLabel`.
+template <typename T = QWidget>
+T *find_in(QWidget &root, const QString &path) {
+    const int slash = path.indexOf('/');
+    if (slash < 0) {
+        return root.findChild<T *>(path);
+    }
+    auto *host = root.findChild<QWidget *>(path.left(slash));
+    return host == nullptr ? nullptr : host->findChild<T *>(path.mid(slash + 1));
+}
+}  // namespace
+
 MainWindow::MainWindow() : impl_(std::make_unique<Impl>()) { wake_target = &impl_->window; }
 MainWindow::~MainWindow() {
     if (wake_target == &impl_->window) {
@@ -229,7 +245,7 @@ int MainWindow::visible(rust::Str name) const {
 }
 
 bool MainWindow::set_text(rust::Str name, rust::Str value) const {
-    auto *target = impl_->window.findChild<QWidget *>(text(name));
+    auto *target = find_in(impl_->window, text(name));
     if (target == nullptr) {
         return false;
     }
@@ -237,7 +253,7 @@ bool MainWindow::set_text(rust::Str name, rust::Str value) const {
 }
 
 bool MainWindow::set_bar(rust::Str name, int percent, rust::Str level) const {
-    auto *bar = impl_->window.findChild<QProgressBar *>(text(name));
+    auto *bar = find_in<QProgressBar>(impl_->window, text(name));
     if (bar == nullptr) {
         return false;
     }
@@ -249,7 +265,7 @@ bool MainWindow::set_bar(rust::Str name, int percent, rust::Str level) const {
 }
 
 bool MainWindow::set_choices(rust::Str name, const rust::Vec<rust::String> &choices, rust::Str selected) const {
-    auto *combo = impl_->window.findChild<QComboBox *>(text(name));
+    auto *combo = find_in<QComboBox>(impl_->window, text(name));
     if (combo == nullptr) {
         return false;
     }
@@ -284,6 +300,12 @@ int MainWindow::current_page() const { return impl_->form.pages->currentIndex();
 int MainWindow::run(rust::Str picture) const {
     impl_->window.show();
     if (picture.size() > 0) {
+        // what other threads posted right now has a moment to arrive before the picture
+        QElapsedTimer waited;
+        waited.start();
+        while (waited.elapsed() < 400) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
         return impl_->window.grab().save(text(picture)) ? 0 : 1;
     }
     return QApplication::exec();

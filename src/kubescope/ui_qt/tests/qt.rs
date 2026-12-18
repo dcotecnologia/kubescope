@@ -103,6 +103,10 @@ fn text_bars_and_choices_reach_the_widgets() {
     assert!(window.set_bar("cpuBar", 80, "warn"));
     assert!(window.set_choices("contextCombo", &["a".to_string(), "b".to_string()], "b"));
     assert!(!window.set_text("noSuchWidget", "x"));
+    // a name two pages share is set only in the page that is asked for
+    assert!(window.set_text("overviewHost/noticeLabel", "overview"));
+    assert!(window.set_text("workloadsOverviewHost/noticeLabel", "workloads"));
+    assert!(!window.set_text("forwardsHost/nodesValue", "nowhere"));
 }
 
 fn work_posted_from_another_thread_runs_on_this_one() {
