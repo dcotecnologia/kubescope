@@ -24,6 +24,7 @@ mod ffi {
         fn set_icon(self: &MainWindow, button: &str, shape: &str, off: &str, on: &str) -> bool;
         fn set_navigation(self: &MainWindow, buttons: &Vec<String>, pages: &Vec<i32>) -> i32;
         fn add_extension_entry(self: &MainWindow, section: &str, group: &str, title: &str, id: &str) -> bool;
+        fn set_info_grid(self: &MainWindow, name: &str, titles: &Vec<String>, values: &Vec<String>, spans: &Vec<i32>) -> bool;
         fn enable_pin_menus(self: &MainWindow) -> i32;
         fn set_pins(self: &MainWindow, keys: &Vec<String>, titles: &Vec<String>, buttons: &Vec<String>) -> bool;
         fn add_chat_panel(self: &MainWindow, title: &str) -> bool;
@@ -193,6 +194,15 @@ impl MainWindow {
     /// reports `extension_page` with `id` when clicked.
     pub fn add_extension_entry(&self, section: &str, group: &str, title: &str, id: &str) -> bool {
         self.0.add_extension_entry(section, group, title, id)
+    }
+
+    /// Fills a grid of four columns with cells of a title and a value; each cell takes `span`
+    /// columns (a cell that does not fit starts the next row).
+    pub fn set_info_grid(&self, name: &str, cells: &[(String, String, i32)]) -> bool {
+        let titles: Vec<String> = cells.iter().map(|c| c.0.clone()).collect();
+        let values: Vec<String> = cells.iter().map(|c| c.1.clone()).collect();
+        let spans: Vec<i32> = cells.iter().map(|c| c.2).collect();
+        self.0.set_info_grid(name, &titles, &values, &spans)
     }
 
     /// Gives the entries of the side menu the right-click menu that pins them.

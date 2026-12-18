@@ -1,6 +1,10 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QRegularExpression>
+#include <QGridLayout>
+#include <QAbstractSpinBox>
+#include <QComboBox>
 #include <QMenu>
 #include <QDockWidget>
 #include <QTextBrowser>
@@ -97,6 +101,33 @@ int kubescope_ui_forms_that_open() {
     return count;
 }
 
+namespace {
+/// Keeps the wheel from changing a select just because the cursor rests on it while the page
+/// scrolls: a select changes by a click on its list or by the keys. The wheel goes to the widget
+/// around it instead (a port of `wheel_guard.py`). The event may reach the line edit inside a spin
+/// box or an editable select, so the select is looked for upwards.
+class WheelGuard : public QObject {
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (event->type() != QEvent::Wheel || !watched->isWidgetType()) {
+            return false;
+        }
+        QWidget *select = static_cast<QWidget *>(watched);
+        while (select != nullptr && qobject_cast<QComboBox *>(select) == nullptr &&
+               qobject_cast<QAbstractSpinBox *>(select) == nullptr) {
+            select = select->parentWidget();
+        }
+        if (select == nullptr) {
+            return false;
+        }
+        if (QWidget *parent = select->parentWidget()) {
+            QApplication::sendEvent(parent, event);
+        }
+        return true;
+    }
+};
+}  // namespace
+
 /// Starts the Qt application the tests and the window share.
 void kubescope_ui_application() {
     static int argc = 1;
@@ -104,7 +135,8 @@ void kubescope_ui_application() {
     static char *argv[] = {name, nullptr};
     // Never deleted: tearing it down at process exit, from whichever thread exits, crashes Qt.
     static QApplication *application = new QApplication(argc, argv);
-    (void)application;
+    static WheelGuard *guard = new WheelGuard();  // kept for as long as the application
+    application->installEventFilter(guard);
 }
 
 namespace {
@@ -585,6 +617,45 @@ bool MainWindow::add_extension_entry(rust::Str section, rust::Str group, rust::S
     return true;
 }
 
+bool MainWindow::set_info_grid(rust::Str name, const rust::Vec<rust::String> &titles,
+                               const rust::Vec<rust::String> &values, const rust::Vec<int> &spans) const {
+    auto *grid_owner = impl_->window.findChild<QWidget *>(text(name));
+    auto *grid = impl_->window.findChild<QGridLayout *>(text(name));
+    (void)grid_owner;
+    if (grid == nullptr) {
+        return false;
+    }
+    while (auto *item = grid->takeAt(0)) {
+        if (item->widget() != nullptr) {
+            item->widget()->hide();
+            item->widget()->deleteLater();
+        }
+        delete item;
+    }
+    constexpr int columns = 4;
+    int row = 0;
+    int column = 0;
+    for (std::size_t index = 0; index < titles.size() && index < values.size() && index < spans.size(); ++index) {
+        const int span = qBound(1, spans[index], columns);
+        if (column + span > columns) {
+            ++row;
+            column = 0;
+        }
+        const QString body = text(rust::Str(values[index])).toHtmlEscaped().replace("\n", "<br>");
+        auto *cell = new QLabel(QString("<b>%1</b><br>%2").arg(text(rust::Str(titles[index])).toHtmlEscaped(), body));
+        cell->setTextFormat(Qt::RichText);
+        cell->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        cell->setMinimumHeight(cell->sizeHint().height());
+        grid->addWidget(cell, row, column, 1, span);
+        column += span;
+        if (column >= columns) {
+            ++row;
+            column = 0;
+        }
+    }
+    return true;
+}
+
 int MainWindow::enable_pin_menus() const {
     int found = 0;
     for (auto *button : impl_->window.findChildren<QAbstractButton *>(QString(), Qt::FindChildrenRecursively)) {
@@ -900,6 +971,48 @@ int MainWindow::visible(rust::Str name) const {
     return target == nullptr ? -1 : static_cast<int>(!target->isHidden());
 }
 
+namespace {
+/// Shows `shown` in a label, counting its first number up from the one the label had (or from
+/// zero), so a value that changed is seen changing. It is set at once when the label already
+/// shows it or has no number.
+void count_up(QLabel *label, const QString &shown) {
+    static const QRegularExpression number(QStringLiteral("\\d+(?:([.,])(\\d+))?"));
+    const QString previous = label->property("countedText").toString();
+    if (auto *running = label->property("countAnimation").value<QObject *>()) {
+        running->deleteLater();
+    }
+    label->setText(shown);
+    label->setProperty("countedText", shown);
+    const auto found = number.match(shown);
+    if (!found.hasMatch() || shown == previous) {
+        return;
+    }
+    const QString separator = found.captured(1).isEmpty() ? QStringLiteral(".") : found.captured(1);
+    const int decimals = found.captured(2).size();
+    const double target = found.captured(0).replace(',', '.').toDouble();
+    const auto before = number.match(previous);
+    const double start = before.hasMatch() ? before.captured(0).replace(',', '.').toDouble() : 0.0;
+    if (start == target) {
+        return;
+    }
+    auto *animation = new QVariantAnimation(label);
+    animation->setStartValue(start);
+    animation->setEndValue(target);
+    animation->setDuration(750);
+    animation->setEasingCurve(QEasingCurve::OutCubic);
+    const qsizetype from = found.capturedStart(0);
+    const qsizetype to = found.capturedEnd(0);
+    auto show = [label, shown, from, to, decimals, separator](double value) {
+        label->setText(shown.left(from) + QString::number(value, 'f', decimals).replace('.', separator) + shown.mid(to));
+    };
+    QObject::connect(animation, &QVariantAnimation::valueChanged, label, [show](const QVariant &value) { show(value.toDouble()); });
+    QObject::connect(animation, &QVariantAnimation::finished, label, [label, shown]() { label->setText(shown); });
+    label->setProperty("countAnimation", QVariant::fromValue<QObject *>(animation));
+    show(start);  // from the first frame, not after a flash of the final text
+    animation->start(QAbstractAnimation::DeleteWhenStopped);
+}
+}  // namespace
+
 bool MainWindow::set_text(rust::Str name, rust::Str value) const {
     auto *target = find_in(impl_->window, text(name));
     if (target == nullptr) {
@@ -907,6 +1020,11 @@ bool MainWindow::set_text(rust::Str name, rust::Str value) const {
     }
     if (auto *plain = qobject_cast<QPlainTextEdit *>(target)) {
         plain->setPlainText(text(value));
+        return true;
+    }
+    // the numbers of the overview count up from the one they showed (`count_up` of the original)
+    if (auto *label = qobject_cast<QLabel *>(target); label != nullptr && label->objectName().endsWith("Value")) {
+        count_up(label, text(value));
         return true;
     }
     return target->setProperty("text", text(value));
@@ -935,7 +1053,22 @@ bool MainWindow::set_bar(rust::Str name, int percent, rust::Str level) const {
     if (bar == nullptr) {
         return false;
     }
-    bar->setValue(percent);
+    // the bar grows (or shrinks) to its value instead of jumping (`fill_bar` of the original)
+    if (auto *running = bar->property("fillAnimation").value<QObject *>()) {
+        running->deleteLater();
+    }
+    if (bar->value() == percent || !bar->isVisibleTo(&impl_->window)) {
+        bar->setValue(percent);
+    } else {
+        auto *animation = new QPropertyAnimation(bar, "value", bar);
+        animation->setStartValue(bar->value());
+        animation->setEndValue(percent);
+        animation->setDuration(750);
+        animation->setEasingCurve(QEasingCurve::OutCubic);
+        QObject::connect(animation, &QPropertyAnimation::finished, bar, [bar, percent]() { bar->setValue(percent); });
+        bar->setProperty("fillAnimation", QVariant::fromValue<QObject *>(animation));
+        animation->start(QAbstractAnimation::DeleteWhenStopped);
+    }
     bar->setProperty("level", text(level));
     bar->style()->unpolish(bar);
     bar->style()->polish(bar);

@@ -9,6 +9,7 @@ pub mod changelog;
 pub mod cli;
 pub mod cli_cluster;
 pub mod client;
+pub mod cluster_info;
 pub mod commands;
 pub mod config;
 pub mod crashreport;

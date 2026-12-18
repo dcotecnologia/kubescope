@@ -221,6 +221,8 @@ fn connect_overview(
             let Some(context) = selected.borrow().clone() else {
                 return;
             };
+            window.set_visible("clusterInfoCard", false);
+            window.set_visible("networkingCard", false);
             overview_page::reset(window);
             overview_page::show_loading(window, &|_, text| text.into());
             window.set_busy("overviewRefreshButton", true, false);
@@ -243,6 +245,7 @@ fn connect_overview(
                     Err(error) => sign_in_needed(&clusters, &context, &error.to_string()).await,
                     Ok(_) => None,
                 };
+                let reached = result.is_ok();
                 kubescope_ui::inbox::post(move |window| match result {
                     Ok(overview) => {
                         show_sign_in(window, None);
@@ -257,6 +260,9 @@ fn connect_overview(
                         });
                     }
                 });
+                if reached {
+                    show_cluster_info(&context).await;
+                }
             });
         }
     };
@@ -807,6 +813,32 @@ fn pin_tabs(keys: &[String], pages: &[kubescope_core::host::Page]) -> Vec<(Strin
             Some((key.clone(), title, button))
         })
         .collect()
+}
+
+/// Reads what EKS says of the cluster of a context and fills the two cards under the
+/// overview; a context that is not an EKS one, or an answer that fails, leaves them hidden.
+async fn show_cluster_info(context: &str) {
+    let Ok(config) = kube::config::Kubeconfig::read() else {
+        return;
+    };
+    let Some((name, region, profile)) = kubescope_core::cluster_info::eks_target(&config, context)
+    else {
+        return;
+    };
+    let line = kubescope_core::cluster_info::command(&name, &region, &profile);
+    let Ok(text) = login::run_command(line).await else {
+        return;
+    };
+    let Ok(answer) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return;
+    };
+    let (cluster, networking) = kubescope_core::cluster_info::cells(&kubescope_core::cluster_info::parse(&answer));
+    kubescope_ui::inbox::post(move |window| {
+        window.set_info_grid("clusterInfoGrid", &cluster);
+        window.set_info_grid("networkingGrid", &networking);
+        window.set_visible("clusterInfoCard", true);
+        window.set_visible("networkingCard", true);
+    });
 }
 
 /// Fills the table of the Forwards page.
