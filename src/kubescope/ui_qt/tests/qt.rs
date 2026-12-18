@@ -222,13 +222,35 @@ fn tables_and_lists_take_and_give_back_their_cells() {
     assert_eq!(window.list_items("settingsHost/kubeconfigList"), files);
 }
 
+fn the_side_menu_hides_and_the_settings_sections_switch() {
+    let window = MainWindow::new();
+    window.set_sidebar(300, false, false);
+    assert_eq!(window.is_visible("sidebar"), Some(true));
+    assert_eq!(window.geometry("sidebar").map(|g| g[2]), Some(300));
+    window.click("sidebarToggleButton");
+    assert_eq!(window.is_visible("sidebar"), Some(false));
+    window.click("sidebarToggleButton");
+    assert_eq!(window.is_visible("sidebar"), Some(true));
+    // General shows its cards, Kube the ones of the clusters
+    assert_eq!(window.is_visible("settingsHost/generalCard"), Some(true));
+    assert_eq!(window.is_visible("settingsHost/contextsCard"), Some(false));
+    window.click("settingsHost/kubeSectionButton");
+    assert_eq!(window.is_visible("settingsHost/generalCard"), Some(false));
+    assert_eq!(window.is_visible("settingsHost/contextsCard"), Some(true));
+    window.click("settingsHost/shortcutsSectionButton");
+    assert_eq!(window.is_visible("settingsHost/shortcutsCard"), Some(true));
+    // a button spins and stops
+    window.set_busy("overviewRefreshButton", true, false);
+    window.set_busy("overviewRefreshButton", false, true);
+}
+
 fn every_form_opens_with_its_promoted_widgets() {
     assert_eq!(forms_that_open(), FORMS);
 }
 
 fn main() {
     start_application();
-    let tests: [(&str, fn()); 15] = [
+    let tests: [(&str, fn()); 16] = [
         (
             "the_palette_of_a_theme_reaches_the_application",
             the_palette_of_a_theme_reaches_the_application,
@@ -284,6 +306,10 @@ fn main() {
         (
             "tables_and_lists_take_and_give_back_their_cells",
             tables_and_lists_take_and_give_back_their_cells,
+        ),
+        (
+            "the_side_menu_hides_and_the_settings_sections_switch",
+            the_side_menu_hides_and_the_settings_sections_switch,
         ),
         (
             "every_form_opens_with_its_promoted_widgets",

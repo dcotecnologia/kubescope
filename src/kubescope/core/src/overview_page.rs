@@ -50,6 +50,28 @@ pub fn initial_context(contexts: &[String], current: Option<&str>) -> Option<Str
         .map(str::to_string)
 }
 
+/// The contexts the person left connected, in the order of the kubeconfig.
+pub fn visible_contexts(
+    contexts: &[String],
+    disabled: &std::collections::BTreeSet<String>,
+) -> Vec<String> {
+    contexts
+        .iter()
+        .filter(|context| !disabled.contains(*context))
+        .cloned()
+        .collect()
+}
+
+/// The context to ask for first: the last one used, when the person wants it remembered, else
+/// the current one of the kubeconfig.
+pub fn wanted_context(
+    remember: bool,
+    last: Option<String>,
+    current: Option<String>,
+) -> Option<String> {
+    if remember { last.or(current) } else { current }
+}
+
 /// Fills the context box and returns the context that is selected.
 pub fn show_contexts(
     view: &dyn View,
@@ -275,5 +297,27 @@ mod tests {
         let view = Fake::default();
         show_overview_error(&view, "Unauthorized", &|t| t.into());
         assert_eq!(view.health.borrow()[0].0, "auth");
+    }
+
+    #[test]
+    fn a_disconnected_context_is_left_out() {
+        let all = vec!["a".to_string(), "b".to_string(), "c".to_string()];
+        let off = std::collections::BTreeSet::from(["b".to_string()]);
+        assert_eq!(visible_contexts(&all, &off), ["a", "c"]);
+    }
+
+    #[test]
+    fn the_last_context_is_asked_for_first_only_when_remembered() {
+        let last = Some("old".to_string());
+        let current = Some("now".to_string());
+        assert_eq!(
+            wanted_context(true, last.clone(), current.clone()).as_deref(),
+            Some("old")
+        );
+        assert_eq!(
+            wanted_context(false, last, current.clone()).as_deref(),
+            Some("now")
+        );
+        assert_eq!(wanted_context(true, None, current).as_deref(), Some("now"));
     }
 }

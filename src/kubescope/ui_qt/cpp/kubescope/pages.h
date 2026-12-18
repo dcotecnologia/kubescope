@@ -53,6 +53,11 @@ public:
     /// The colors and motion of the loading bars of the tables.
     void set_shimmer(rust::Str accent, rust::Str bars, rust::Str words, bool animated) const;
     /// Grey bars with a band of light stand where the rows of a table will be while it loads.
+    /// The width of the side menu (0 for the usual one) and whether it is hidden; `animated` says
+    /// whether it slides.
+    void set_sidebar(int width, bool collapsed, bool animated) const;
+    /// The button spins while the work it started runs; when it ends well it turns green with a tick.
+    void set_busy(rust::Str name, bool busy, bool ok) const;
     bool set_loading(rust::Str name, bool loading) const;
     /// Says in the middle of an empty table why it has no row; empty text takes it away.
     bool set_empty_message(rust::Str name, rust::Str message) const;

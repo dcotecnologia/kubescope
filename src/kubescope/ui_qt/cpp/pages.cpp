@@ -1,7 +1,23 @@
 // Builds every page from its generated header. For now this is what proves the forms
 // and the promoted widgets compile and open; the pages get their behavior one by one.
 #include <QApplication>
+#include <QCheckBox>
+#include <QEasingCurve>
 #include <QFileDialog>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QItemSelectionModel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMouseEvent>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QTableWidget>
+#include <QTimer>
+#include <QVariantAnimation>
+#include <QPen>
+#include <QRectF>
 #include <QDialog>
 #include <QMainWindow>
 #include <QWidget>
@@ -33,12 +49,10 @@ void report(const std::string &kind, const std::string &argument) {
 #include "kubescope/icons.h"
 #include "kubescope/views/widgets.h"
 #include "kubescope/views/window_frame.h"
-#include <QEasingCurve>
 #include <QMap>
 #include <QPropertyAnimation>
 #include <QPixmap>
 #include <QAbstractButton>
-#include <QFrame>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
@@ -92,6 +106,63 @@ namespace {
 QString text(rust::Str value) { return QString::fromUtf8(value.data(), static_cast<int>(value.size())); }
 }  // namespace
 
+namespace {
+constexpr int kMenuMin = 180;
+constexpr int kMenuMax = 560;
+constexpr int kMenuUsual = 240;
+constexpr int kGrip = 6;
+
+/// The strip at the right edge of the side menu that is dragged to make it wider or narrower;
+/// a double click goes back to the usual width.
+class SidebarGrip : public QWidget {
+public:
+    explicit SidebarGrip(QWidget *sidebar) : QWidget(sidebar), sidebar_(sidebar) {
+        setCursor(Qt::SizeHorCursor);
+        sidebar->installEventFilter(this);
+        place();
+    }
+
+protected:
+    void mousePressEvent(QMouseEvent *event) override {
+        origin_ = event->globalPosition().toPoint();
+        start_ = sidebar_->width();
+        dragging_ = true;
+    }
+    void mouseMoveEvent(QMouseEvent *event) override {
+        if (dragging_) {
+            const int moved = event->globalPosition().toPoint().x() - origin_.x();
+            sidebar_->setFixedWidth(qBound(kMenuMin, start_ + moved, kMenuMax));
+        }
+    }
+    void mouseReleaseEvent(QMouseEvent *) override {
+        if (dragging_) {
+            dragging_ = false;
+            report("sidebar_width", std::to_string(sidebar_->width()));
+        }
+    }
+    void mouseDoubleClickEvent(QMouseEvent *) override {
+        sidebar_->setFixedWidth(kMenuUsual);
+        report("sidebar_width", "0");
+    }
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (watched == sidebar_ && event->type() == QEvent::Resize) {
+            place();
+        }
+        return false;
+    }
+
+private:
+    void place() {
+        setGeometry(sidebar_->width() - kGrip, 0, kGrip, sidebar_->height());
+        raise();
+    }
+    QWidget *sidebar_;
+    QPoint origin_;
+    int start_ = 0;
+    bool dragging_ = false;
+};
+} // namespace
+
 struct MainWindow::Impl {
     QMainWindow window;
     Ui_MainWindow form;
@@ -103,6 +174,20 @@ struct MainWindow::Impl {
     HealthDot *health = nullptr;
     AccessBadge *access = nullptr;
     WindowFrame *frame = nullptr;
+    /// A button that shows the spinner while the work it starts runs.
+    struct Busy {
+        QPushButton *button = nullptr;
+        QTimer *timer = nullptr;
+        QIcon icon;
+        int angle = 0;
+    };
+    QMap<QString, Busy> busy;
+    SidebarGrip *grip = nullptr;
+    QVariantAnimation *slide = nullptr;
+    bool menu_collapsed = false;
+    int menu_width = kMenuUsual;  // what the menu is wide when it is shown
+    QColor menu_icon{"#4f5966"};
+    bool animated = true;
     QMap<QString, LoadingShimmer *> shimmers;  // the bars of each table that loads
     QColor shimmer_accent{"#3220a0"};
     QColor shimmer_bars{"#8a919c"};
@@ -116,6 +201,7 @@ struct MainWindow::Impl {
         fill_pages();
         wire_banner();
         wire_settings();
+        wire_sidebar();
         // the entries take the width of the menu, and a long name is cut, as in the old window
         for (auto *entry : form.sidebarNav->findChildren<QAbstractButton *>()) {
             QSizePolicy policy = entry->sizePolicy();
@@ -141,8 +227,89 @@ struct MainWindow::Impl {
     }
 
     /// The red banner: Details opens the original text, Dismiss closes it, Retry asks Rust.
+    void style_toggle() {
+        auto *button = form.sidebarToggleButton;
+        button->setIcon(chrome_icon(menu_collapsed ? "sidebar-hidden" : "sidebar-shown", menu_icon));
+        button->setToolTip(menu_collapsed ? "Show the side menu" : "Hide the side menu");
+    }
+
+    /// Slides the side menu away or back, by its width: the page grows into the room it leaves.
+    void slide_menu(bool collapse) {
+        if (collapse == menu_collapsed) {
+            return;
+        }
+        menu_collapsed = collapse;
+        auto *bar = form.sidebar;
+        slide->stop();
+        const int from = collapse ? bar->width() : 0;
+        const int to = collapse ? 0 : menu_width;
+        if (!collapse) {
+            bar->setFixedWidth(0);
+            bar->show();
+        }
+        style_toggle();
+        report("sidebar_collapsed", collapse ? "1" : "0");
+        if (!animated) {
+            bar->setFixedWidth(to);
+            if (collapse) {
+                bar->hide();
+            }
+            return;
+        }
+        slide->setStartValue(from);
+        slide->setEndValue(to);
+        slide->start();
+    }
+
+    void wire_sidebar() {
+        grip = new SidebarGrip(form.sidebar);
+        slide = new QVariantAnimation(&window);
+        slide->setDuration(220);
+        slide->setEasingCurve(QEasingCurve::InOutCubic);
+        QObject::connect(slide, &QVariantAnimation::valueChanged, &window,
+                         [this](const QVariant &width) { form.sidebar->setFixedWidth(width.toInt()); });
+        QObject::connect(slide, &QVariantAnimation::finished, &window, [this]() {
+            if (menu_collapsed) {
+                form.sidebar->hide();
+            } else {
+                form.sidebar->setFixedWidth(menu_width);
+            }
+        });
+        QObject::connect(form.sidebarToggleButton, &QPushButton::clicked, &window,
+                         [this]() { slide_menu(!menu_collapsed); });
+        form.sidebar->setFixedWidth(menu_width);
+        style_toggle();
+    }
+
     /// The lists of the Settings page that grow and shrink with their buttons.
     void wire_settings() {
+        // the cards of each section of the page: General has the ones that are not named here
+        auto show_section = [this](int section) {
+            const QMap<QString, int> sections{
+                {"kubeconfigCard", 2}, {"loginCard", 2}, {"contextsCard", 2},
+                {"shortcutsCard", 3},  {"integrationsCard", 4}, {"extensionsCard", 5},
+            };
+            for (auto *card : settings.settingsContent->findChildren<QFrame *>(
+                     QString(), Qt::FindDirectChildrenOnly)) {
+                card->setVisible(sections.value(card->objectName(), 0) == section);
+            }
+            settings.generalSectionButton->setChecked(section == 0);
+            settings.kubeSectionButton->setChecked(section == 2);
+            settings.shortcutsSectionButton->setChecked(section == 3);
+            settings.integrationsSectionButton->setChecked(section == 4);
+            settings.extensionsSectionButton->setChecked(section == 5);
+            settings.settingsScroll->verticalScrollBar()->setValue(0);
+        };
+        const QList<std::pair<QPushButton *, int>> tabs{
+            {settings.generalSectionButton, 0},      {settings.kubeSectionButton, 2},
+            {settings.shortcutsSectionButton, 3},    {settings.integrationsSectionButton, 4},
+            {settings.extensionsSectionButton, 5},
+        };
+        for (const auto &[button, section] : tabs) {
+            QObject::connect(button, &QPushButton::clicked, &window,
+                             [show_section, section = section]() { show_section(section); });
+        }
+        show_section(0);
         auto show_lists = [this]() {
             const bool files = settings.kubeconfigList->count() > 0;
             settings.kubeconfigList->setVisible(files);
@@ -270,6 +437,11 @@ bool MainWindow::set_icon(rust::Str button, rust::Str shape, rust::Str off, rust
     if (target == nullptr) {
         return false;
     }
+    if (text(button) == "sidebarToggleButton") {
+        impl_->menu_icon = QColor(text(off));
+        impl_->style_toggle();
+        return true;
+    }
     QIcon chrome = chrome_icon(text(shape), QColor(text(off)));
     target->setIcon(chrome.isNull() ? nav_icon(text(shape), QColor(text(off)), QColor(text(on))) : chrome);
     if (text(shape) == "minimize" || text(shape) == "maximize" || text(shape) == "close" || text(shape) == "restore") {
@@ -346,7 +518,7 @@ int MainWindow::set_sections(const rust::Vec<rust::String> &buttons, const rust:
 }
 
 bool MainWindow::click(rust::Str button) const {
-    auto *target = impl_->window.findChild<QAbstractButton *>(text(button));
+    auto *target = find_in<QAbstractButton>(impl_->window, text(button));
     if (target == nullptr) {
         return false;
     }
@@ -364,7 +536,7 @@ rust::String MainWindow::geometry(rust::Str name) const {
 }
 
 int MainWindow::visible(rust::Str name) const {
-    auto *target = impl_->window.findChild<QWidget *>(text(name));
+    auto *target = find_in(impl_->window, text(name));
     return target == nullptr ? -1 : static_cast<int>(!target->isHidden());
 }
 
@@ -495,10 +667,15 @@ bool MainWindow::set_headers(rust::Str name, const rust::Vec<rust::String> &labe
     table->setProperty("sortable", true);
     table->setSortingEnabled(false);
     table->setHorizontalHeaderLabels(heads);
-    table->horizontalHeader()->setStretchLastSection(false);
+    // every column can be dragged, the first one too; the last takes what is left
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->horizontalHeader()->setMinimumSectionSize(60);
     if (heads.size() > 0) {
-        table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+        table->setColumnWidth(0, 320);
+    }
+    for (int column = 1; column + 1 < heads.size(); ++column) {
+        table->setColumnWidth(column, 130);
     }
     return true;
 }
@@ -594,6 +771,84 @@ LoadingShimmer *MainWindow::shimmer_of(const QString &name) const {
                                     impl.shimmer_animated);
     impl.shimmers.insert(name, made);
     return made;
+}
+
+namespace {
+QIcon spinner_icon(int angle, const QColor &color) {
+    QPixmap pixmap(16, 16);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    QPen pen(color, 2);
+    pen.setCapStyle(Qt::RoundCap);
+    painter.setPen(pen);
+    painter.drawArc(QRectF(2, 2, 12, 12), -angle * 16, 270 * 16);
+    painter.end();
+    QIcon icon;
+    icon.addPixmap(pixmap, QIcon::Normal);
+    icon.addPixmap(pixmap, QIcon::Disabled);
+    return icon;
+}
+} // namespace
+
+void MainWindow::set_sidebar(int width, bool collapsed, bool animated) const {
+    impl_->animated = animated;
+    impl_->menu_width = width > 0 ? qBound(kMenuMin, width, kMenuMax) : kMenuUsual;
+    impl_->form.sidebar->setFixedWidth(impl_->menu_width);
+    if (collapsed) {
+        impl_->animated = false;
+        impl_->menu_collapsed = false;
+        impl_->slide_menu(true);
+        impl_->animated = animated;
+    }
+}
+
+void MainWindow::set_busy(rust::Str name, bool busy, bool ok) const {
+    const QString key = text(name);
+    auto *button = find_in<QPushButton>(impl_->window, key);
+    if (button == nullptr) {
+        return;
+    }
+    auto &state = impl_->busy[key];
+    if (busy) {
+        if (state.timer != nullptr) {
+            return; // it spins already
+        }
+        state.button = button;
+        state.icon = button->icon();
+        state.angle = 0;
+        state.timer = new QTimer(button);
+        state.timer->setInterval(70);
+        QObject::connect(state.timer, &QTimer::timeout, button, [this, key]() {
+            auto &spin = impl_->busy[key];
+            spin.angle = (spin.angle + 30) % 360;
+            spin.button->setIcon(spinner_icon(spin.angle, Qt::white));
+        });
+        state.timer->start();
+        button->setIcon(spinner_icon(0, Qt::white));
+        return;
+    }
+    if (state.timer == nullptr) {
+        return;
+    }
+    state.timer->stop();
+    state.timer->deleteLater();
+    state.timer = nullptr;
+    button->setIcon(state.icon);
+    if (ok) {
+        // the reload ended well: the button is green, with a tick, for a moment
+        const QIcon before = state.icon;
+        button->setIcon(chrome_icon("check", Qt::white));
+        button->setStyleSheet("QPushButton { background: #1e8e4e; border-color: #1e8e4e; }"
+                              "QPushButton:hover { background: #23a35a; border-color: #23a35a; }");
+        QTimer::singleShot(1200, button, [this, key, before]() {
+            auto &spin = impl_->busy[key];
+            if (spin.timer == nullptr) {
+                spin.button->setStyleSheet("");
+                spin.button->setIcon(before);
+            }
+        });
+    }
 }
 
 bool MainWindow::set_loading(rust::Str name, bool loading) const {

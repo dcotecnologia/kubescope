@@ -42,6 +42,8 @@ mod ffi {
         fn set_picture(self: &MainWindow, name: &str, path: &str, width: i32) -> bool;
         fn set_visible(self: &MainWindow, name: &str, visible: bool) -> bool;
         fn set_shimmer(self: &MainWindow, accent: &str, bars: &str, words: &str, animated: bool);
+        fn set_sidebar(self: &MainWindow, width: i32, collapsed: bool, animated: bool);
+        fn set_busy(self: &MainWindow, name: &str, busy: bool, ok: bool);
         fn set_loading(self: &MainWindow, name: &str, loading: bool) -> bool;
         fn set_empty_message(self: &MainWindow, name: &str, message: &str) -> bool;
         fn is_loading(self: &MainWindow, name: &str) -> bool;
@@ -213,6 +215,18 @@ impl MainWindow {
     /// The colors and motion of the loading bars of the tables.
     pub fn set_shimmer(&self, accent: &str, bars: &str, words: &str, animated: bool) {
         self.0.set_shimmer(accent, bars, words, animated);
+    }
+
+    /// The width of the side menu (0 is the usual one) and whether it is hidden; `animated` says
+    /// whether it slides.
+    pub fn set_sidebar(&self, width: i32, collapsed: bool, animated: bool) {
+        self.0.set_sidebar(width, collapsed, animated);
+    }
+
+    /// The button spins while the work it started runs; with `ok`, a button whose work ended
+    /// well turns green with a tick for a moment.
+    pub fn set_busy(&self, button: &str, busy: bool, ok: bool) {
+        self.0.set_busy(button, busy, ok);
     }
 
     /// Grey bars with a band of light stand where the rows of a table will be while it loads.

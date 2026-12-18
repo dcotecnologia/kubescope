@@ -72,6 +72,11 @@ fn open_window(io: &mut Io, runtime: &tokio::runtime::Handle) -> ExitCode {
     // the badge in the footer says it, so the note at the foot of the menu stays hidden
     window.set_visible("sidebarNote", false);
     window.set_visible("sidebarRule", false);
+    window.set_sidebar(
+        i32::try_from(settings.sidebar_width()).unwrap_or(0),
+        settings.sidebar_collapsed(),
+        settings.animations(),
+    );
     window.set_text("footerVersion", &format!("v{VERSION}"));
     window.set_text("settingsHost/saveButton", "Save");
     let (contexts, current) = list_contexts().unwrap_or_default();
@@ -152,7 +157,16 @@ fn connect_overview(
     kubescope_ui::inbox::install(window);
     let clusters = Arc::new(Clusters::new());
     let list_clusters = Arc::clone(&clusters);
-    let selected = overview_page::show_contexts(window.as_ref(), &contexts, current.as_deref());
+    let shown = overview_page::visible_contexts(&contexts, &settings.borrow().disabled_contexts());
+    let wanted = {
+        let settings = settings.borrow();
+        overview_page::wanted_context(
+            settings.remember_last_context(),
+            settings.last_context(),
+            current,
+        )
+    };
+    let selected = overview_page::show_contexts(window.as_ref(), &shown, wanted.as_deref());
     let selected = Rc::new(RefCell::new(selected));
     let contexts = contexts.clone();
     let list_runtime = runtime.clone();
@@ -166,14 +180,17 @@ fn connect_overview(
             };
             overview_page::reset(window);
             overview_page::show_loading(window, &|_, text| text.into());
+            window.set_busy("overviewRefreshButton", true, false);
             let clusters = Arc::clone(&clusters);
             runtime.spawn(async move {
                 let result = clusters.cluster_overview(&context).await;
                 kubescope_ui::inbox::post(move |window| match result {
                     Ok(overview) => {
+                        window.set_busy("overviewRefreshButton", false, true);
                         overview_page::show_overview(window, &overview, &|_, text| text.into());
                     }
                     Err(error) => {
+                        window.set_busy("overviewRefreshButton", false, false);
                         overview_page::show_overview_error(window, &error.to_string(), &|text| {
                             text.into()
                         });
@@ -201,6 +218,7 @@ fn connect_overview(
                 return;
             };
             list_page::show_loading(window, source, &|text| text.into());
+            window.set_busy("refreshButton", true, false);
             let clusters = Arc::clone(&list_clusters);
             let chosen = namespace.borrow().clone();
             let typed = words.borrow().clone();
@@ -208,6 +226,7 @@ fn connect_overview(
                 let rows = read_list(&clusters, &context, source, chosen.as_deref()).await;
                 kubescope_ui::inbox::post(move |window| match rows {
                     Ok((namespaces, rows)) => {
+                        window.set_busy("refreshButton", false, true);
                         let mut choices = vec!["All namespaces".to_string()];
                         choices.extend(namespaces);
                         window.set_choices(
@@ -220,6 +239,7 @@ fn connect_overview(
                         });
                     }
                     Err(error) => {
+                        window.set_busy("refreshButton", false, false);
                         let banner =
                             kubescope_core::banner::banner_text(&error.to_string(), &|text| {
                                 text.into()
@@ -240,6 +260,20 @@ fn connect_overview(
         "save" => {
             let result = settings_page::save(window, &mut settings.borrow_mut(), &contexts);
             apply_look(window, &mut themes.borrow_mut(), &settings.borrow());
+            // contexts that were switched off leave the box; one that came back returns
+            let shown =
+                overview_page::visible_contexts(&contexts, &settings.borrow().disabled_contexts());
+            let before = selected.borrow().clone();
+            let now = before
+                .clone()
+                .filter(|name| shown.contains(name))
+                .or_else(|| shown.first().cloned());
+            overview_page::show_contexts(window, &shown, now.as_deref());
+            if now != before {
+                *selected.borrow_mut() = now;
+                load(window);
+                load_list(window);
+            }
             window.set_text(
                 "settingsHost/noticeLabel",
                 &match result {
@@ -248,7 +282,24 @@ fn connect_overview(
                 },
             );
         }
+        "sidebar_width" => {
+            let mut settings = settings.borrow_mut();
+            settings.set_sidebar_width(argument.parse().unwrap_or(0));
+            let _ = settings.save();
+        }
+        "sidebar_collapsed" => {
+            let mut settings = settings.borrow_mut();
+            settings.set_sidebar_collapsed(argument == "1");
+            let _ = settings.save();
+        }
         "context" => {
+            {
+                let mut settings = settings.borrow_mut();
+                if settings.remember_last_context() {
+                    settings.set_last_context(Some(argument));
+                    let _ = settings.save();
+                }
+            }
             *selected.borrow_mut() = Some(argument.to_string());
             load(window);
             load_list(window);

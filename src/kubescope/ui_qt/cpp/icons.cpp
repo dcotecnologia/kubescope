@@ -155,6 +155,24 @@ QIcon chrome_icon(const QString &shape, const QColor &color) {
         icon.addPixmap(pixmap, QIcon::Active);
         return icon;
     }
+    if (shape == "check") {  // a tick, for what was done
+        QPixmap pixmap(20 * 3, 20 * 3);
+        pixmap.fill(Qt::transparent);
+        QPainter t(&pixmap);
+        t.setRenderHint(QPainter::Antialiasing);
+        t.scale(3, 3);
+        QPen pen(color, 2.4);
+        pen.setCapStyle(Qt::RoundCap);
+        t.setPen(pen);
+        t.drawLine(QPointF(4.5, 11.5), QPointF(9, 16));
+        t.drawLine(QPointF(9, 16), QPointF(17.5, 6));
+        t.end();
+        pixmap.setDevicePixelRatio(3);
+        QIcon icon;
+        icon.addPixmap(pixmap, QIcon::Normal);
+        icon.addPixmap(pixmap, QIcon::Active);
+        return icon;
+    }
     if (shape != "gear" && !control && !sidebar) {
         return QIcon();
     }
