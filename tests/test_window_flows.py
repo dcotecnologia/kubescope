@@ -4631,6 +4631,34 @@ def test_window_pauses_live_reads_while_away_and_refreshes_on_return(monkeypatch
     assert overview == [1]
 
 
+def test_secret_values_button_waits_for_the_permission_of_the_cluster(
+    monkeypatch,
+) -> None:
+    window = _ready_window(monkeypatch)
+    window.settings.write_mode = True
+    secret = {"kind": "Secret", "metadata": {"name": "db", "namespace": "ops"}}
+    reviewed = []
+
+    def answer(allowed: bool):
+        def review(context: str, namespace: str, name: str) -> bool:
+            reviewed.append((namespace, name))
+            return allowed
+
+        return review
+
+    monkeypatch.setattr(window_module, "may_reveal_secret", answer(False))
+    window._show_json_dialog("Secret: db", secret)
+    _wait_until(lambda: reviewed and not window._action_workers)
+    assert _detail_tab(window).reveal_button.isHidden()  # the cluster said no
+
+    monkeypatch.setattr(window_module, "may_reveal_secret", answer(True))
+    window._show_json_dialog("Secret: db", secret)
+    _wait_until(lambda: len(reviewed) == 2 and not window._action_workers)
+    assert reviewed[-1] == ("ops", "db")
+    assert _detail_tab(window).reveal_button.isVisibleTo(_detail_tab(window))
+    window.close()
+
+
 def test_the_settings_show_a_preview_of_the_theme_picked(monkeypatch) -> None:
     window = _ready_window(monkeypatch)
     combo = window.settings_ui.themeCombo
@@ -4645,3 +4673,36 @@ def test_the_settings_show_a_preview_of_the_theme_picked(monkeypatch) -> None:
     preview.grab()  # it paints without error
     window.close()
 
+
+def test_reveal_secret_asks_then_shows_the_values_on_the_tab(monkeypatch) -> None:
+    window = _ready_window(monkeypatch)
+    secret = {"kind": "Secret", "metadata": {"name": "db", "namespace": "ops"}}
+    window._show_json_dialog("Secret: db", secret)
+    tab = _detail_tab(window)
+    read = []
+
+    def fake_reveal(context: str, namespace: str, name: str) -> dict[str, str]:
+        read.append((namespace, name))
+        return {"user": "admin"}
+
+    monkeypatch.setattr(window_module, "reveal_secret", fake_reveal)
+    answer = {"yes": False}
+    monkeypatch.setattr(window, "_confirm", lambda *_a: answer["yes"])
+
+    window.settings.write_mode = False
+    window._reveal_secret(tab)  # no write mode: nothing is asked or read
+    window.settings.write_mode = True
+    window._reveal_secret(tab)  # declined: nothing is read
+    assert read == [] and not tab.values_shown
+
+    answer["yes"] = True
+    window._reveal_secret(tab)
+    _wait_until(lambda: read and not window._action_workers)
+    assert read == [("ops", "db")] and tab.values_shown
+    assert "admin" in tab.json_text
+
+    nameless = DetailTab("Secret", {"kind": "Secret"})
+    window._reveal_secret(nameless)  # no name to read
+    window._offer_reveal(nameless)  # no name to review
+    assert read == [("ops", "db")]
+    window.close()
