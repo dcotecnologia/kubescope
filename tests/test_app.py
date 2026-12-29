@@ -1,4 +1,6 @@
 import ctypes
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -288,3 +290,38 @@ def test_the_installer_gives_its_shortcuts_the_id_the_app_sets() -> None:
     shortcuts = [line for line in icons.splitlines() if line.startswith("Name:")]
 
     assert shortcuts and all(f'AppUserModelID: "{app.APP_ID}"' in s for s in shortcuts)
+
+
+# What the import hook of PySide6 does in the installed app: it looks for
+# `__wrapped__` in each module just imported
+_INSPECTING_IMPORT = """
+import builtins
+
+import kubescope.app
+
+real = builtins.__import__
+
+
+def inspecting(*args, **kwargs):
+    module = real(*args, **kwargs)
+    if module.__name__.startswith("pydantic"):
+        hasattr(module, "__wrapped__")
+    return module
+
+
+builtins.__import__ = inspecting
+import kubernetes.config.kube_config
+"""
+
+
+def test_the_kubernetes_client_loads_while_pyside_inspects_imports() -> None:
+    # a process of its own: the modules must not be imported yet
+    run = subprocess.run(
+        [sys.executable, "-c", _INSPECTING_IMPORT],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert run.returncode == 0, run.stderr

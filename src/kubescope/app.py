@@ -4,6 +4,7 @@ import sys
 import threading
 from pathlib import Path
 
+import pydantic._internal._validators
 from kubescope.sdk.timezone import set_timezone
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap
@@ -53,6 +54,12 @@ def load_app_icon() -> QIcon:
         )
     return icon
 
+
+# PySide6 inspects every module being imported, and that asks the pydantic
+# modules for `__wrapped__`, which they answer by importing their validators.
+# While those are themselves being imported (the first use of the Kubernetes
+# client) it fails as a circular import, so they are loaded before PySide6.
+_PRELOADED = (pydantic._internal._validators,)
 
 logger = logging.getLogger(__name__)
 DEBUG_ENV = "KUBESCOPE_DEBUG"
