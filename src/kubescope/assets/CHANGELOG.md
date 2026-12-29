@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [2.15.1] - 2026-12-29
+
+### Fixed
+
+- The contexts of the kubeconfig are listed again in the installed app: loading the Kubernetes client could fail at start with a circular import of `pydantic`, leaving the list empty by @danilogco
+
 ## [2.15.0] - 2026-12-18
 
 ### Added
@@ -904,7 +910,8 @@ The first release.
 
 - Pod logs and resource details are still never written to disk by the app on its own. **Save** is the only exception, and it writes only to the file the user chooses. SECURITY.md says so by @danilogco
 
-[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.15.0...HEAD
+[Unreleased]: https://github.com/dcotecnologia/kubescope/compare/v2.15.1...HEAD
+[2.15.1]: https://github.com/dcotecnologia/kubescope/compare/v2.15.0...v2.15.1
 [2.15.0]: https://github.com/dcotecnologia/kubescope/compare/v2.14.1...v2.15.0
 [2.14.1]: https://github.com/dcotecnologia/kubescope/compare/v2.14.0...v2.14.1
 [2.14.0]: https://github.com/dcotecnologia/kubescope/compare/v2.13.0...v2.14.0
